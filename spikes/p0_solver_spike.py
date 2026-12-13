@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Any
+import math
+import time
 
 from ortools.sat.python import cp_model
 
@@ -57,7 +59,7 @@ class WorkOrder:
     priority: str  # "NORMAL" | "EMERGENCY"
     service_seconds: int
     earliest_start: int
-    latest_arrival: int  # 紧急工单为硬 SLA，普通工单为软时间窗上限
+    latest_arrival: int  # 最晚到达：紧急/locked 为硬约束，其余普通单为软上限
     status: str = "PENDING"  # "COMPLETED" | "IN_PROGRESS" | "PENDING"
     locked: bool = False
     locked_team_id: str | None = None
@@ -83,6 +85,11 @@ class CandidatePlan:
     metrics: dict[str, Any] = field(default_factory=dict)
     changes: list[dict[str, Any]] = field(default_factory=list)
     infeasibility_reasons: list[str] = field(default_factory=list)
+    validation_passed: bool | None = None
+    violations: list[str] = field(default_factory=list)
+    total_time_ms: float = 0.0
+    objective_value: float | None = None
+    best_objective_bound: float | None = None
 
 
 @dataclass(frozen=True)
@@ -182,11 +189,77 @@ def build_synthetic_travel_matrix() -> dict[tuple[str, str], int]:
 # 3. 前置冲突诊断（用于在不可行时给出可核实的客观证据）
 # ---------------------------------------------------------------------------
 
+def validate_inputs(
+    teams: list[TechnicianTeam],
+    orders: list[WorkOrder],
+    travel_sec: dict[tuple[str, str], int],
+    event_effective_time: int = 0,
+    baseline_stops: dict[str, RouteStop] | None = None,
+) -> None:
+    """结构错误抛 ValueError(INPUT_INVALID)，不混同业务无解。"""
+    def require(condition: bool, message: str) -> None:
+        if not condition:
+            raise ValueError(f"INPUT_INVALID: {message}")
+
+    def seconds(value: int) -> bool:
+        return type(value) is int and 0 <= value <= 7 * 86400
+
+    require(bool(teams), "至少需要一个小组")
+    require(seconds(event_effective_time), "事件时刻须为非负整数秒且在七日内")
+    for entities, label in ((teams, "小组"), (orders, "工单")):
+        ids = [e.id for e in entities]
+        require(all(isinstance(i, str) and i.strip() for i in ids), f"{label} ID 非空")
+        require(len(ids) == len(set(ids)), f"{label} ID 重复")
+    team_ids = {t.id for t in teams}
+    for team in teams:
+        require(isinstance(team.start_node, str) and bool(team.start_node), "小组起点非法")
+        require(seconds(team.available_from) and seconds(team.available_to)
+                and event_effective_time <= team.available_from <= team.available_to,
+                f"小组 {team.id} 可用窗口非法或早于事件")
+        require(isinstance(team.skills, (set, frozenset))
+                and all(isinstance(s, str) and s.strip() for s in team.skills), "技能格式非法")
+    for order in orders:
+        require(isinstance(order.node, str) and bool(order.node), "工单节点非法")
+        require(order.priority in {"NORMAL", "EMERGENCY"}, "未知优先级")
+        require(order.status in {"PENDING", "COMPLETED", "IN_PROGRESS"}, "未知工单状态")
+        require(seconds(order.earliest_start) and seconds(order.latest_arrival)
+                and order.earliest_start <= order.latest_arrival,
+                f"工单 {order.id} earliest_start > latest_arrival 或时间非法")
+        require(seconds(order.service_seconds) and order.service_seconds > 0, "服务时长须为正整数秒")
+        require(type(order.locked) is bool, "locked 须为布尔值")
+        require((order.locked and order.locked_team_id in team_ids)
+                or (not order.locked and order.locked_team_id is None),
+                f"工单 {order.id} locked_team_id 非法")
+        require(isinstance(order.required_skills, (set, frozenset))
+                and all(isinstance(s, str) and s.strip() for s in order.required_skills), "所需技能格式非法")
+    nodes = {t.start_node for t in teams} | {o.node for o in orders if o.status == "PENDING"}
+    for u in nodes:
+        for v in nodes:
+            value = travel_sec.get((u, v))
+            require(seconds(value), f"缺边或耗时非法: {u}->{v}")
+            require(u != v or value == 0, "矩阵对角必须为零")
+    order_map = {o.id: o for o in orders}
+    for oid, stop in (baseline_stops or {}).items():
+        require(oid in order_map and order_map[oid].status == "PENDING"
+                and stop.work_order_id == oid and stop.assigned_team_id in team_ids,
+                f"基线引用非法: {oid}")
+        require(all(seconds(v) for v in (stop.arrival_time, stop.service_start, stop.departure_time))
+                and stop.arrival_time <= stop.service_start < stop.departure_time,
+                f"基线时间非法: {oid}")
+
+
 def diagnose_conflicts(
     teams: list[TechnicianTeam],
     orders: list[WorkOrder],
     travel_sec: dict[tuple[str, str], int],
 ) -> list[str]:
+    # 任意合成有向矩阵未必满足三角不等式；Floyd 最短路径才是保守下界。
+    nodes = sorted({t.start_node for t in teams} | {o.node for o in orders if o.status == "PENDING"})
+    shortest = {(u, v): travel_sec[(u, v)] for u in nodes for v in nodes}
+    for mid in nodes:
+        for u in nodes:
+            for v in nodes:
+                shortest[u, v] = min(shortest[u, v], shortest[u, mid] + shortest[mid, v])
     reasons: list[str] = []
     for order in orders:
         if order.status != "PENDING":
@@ -202,15 +275,15 @@ def diagnose_conflicts(
                 f"当前无满足技能/锁定条件的可用小组。"
             )
             continue
-        if order.priority == "EMERGENCY":
+        if order.priority == "EMERGENCY" or order.locked:
             best_arrival = min(
-                t.available_from + travel_sec[(t.start_node, order.node)]
+                t.available_from + shortest[(t.start_node, order.node)]
                 for t in eligible_teams
             )
             if best_arrival > order.latest_arrival:
                 reasons.append(
-                    f"紧急工单 {order.id}({order.name}) SLA 要求最晚 {sec_to_hm(order.latest_arrival)} 到达，"
-                    f"但所有具备技能 {sorted(order.required_skills)} 的小组直达最早到达时刻为 {sec_to_hm(best_arrival)}（物理不可达）。"
+                    f"硬期限工单 {order.id}({order.name}) 要求最晚 {sec_to_hm(order.latest_arrival)} 到达，"
+                    f"即使忽略其他服务，最短路径到达下界 {sec_to_hm(best_arrival)} 仍超限（物理不可达）。"
                 )
     return reasons
 
@@ -235,6 +308,14 @@ def solve_with_cpsat(
       - 精确时间递推（arrival -> service_start -> departure）
       - 精确目标函数：行驶成本 + 普通迟到 + 丢单惩罚 + 换组扰动 + 到达时间偏差 + 紧急响应时间
     """
+    started = time.perf_counter()
+    validate_inputs(teams, orders, travel_sec, event_effective_time, baseline_stops)
+    if (isinstance(time_limit_seconds, bool) or not isinstance(time_limit_seconds, (int, float))
+            or not math.isfinite(time_limit_seconds) or time_limit_seconds <= 0):
+        raise ValueError("INPUT_INVALID: 求解预算须为有限正数")
+    if any(type(value) is not int or value < 0 or value > 1_000_000
+           for name, value in vars(weights).items() if name != "name"):
+        raise ValueError("INPUT_INVALID: 策略权重须为 0..1000000 整数")
     pending_orders = [o for o in orders if o.status == "PENDING"]
     n_teams = len(teams)
     n_orders = len(pending_orders)
@@ -320,8 +401,8 @@ def solve_with_cpsat(
         model.add(service_start[i] == order.earliest_start).only_enforce_if([is_assigned, arr_before_earliest])
         model.add(service_start[i] == arrival[i]).only_enforce_if([is_assigned, arr_before_earliest.Not()])
 
-        if order.priority == "EMERGENCY":
-            # 硬 SLA：到达时刻必须 <= latest_arrival
+        if order.priority == "EMERGENCY" or order.locked:
+            # 紧急 SLA 与锁定预约均为最晚到达硬约束，不能靠权重放宽。
             model.add(arrival[i] <= order.latest_arrival)
             model.add(lateness[i] == 0)
         else:
@@ -394,21 +475,26 @@ def solve_with_cpsat(
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit_seconds
-    solver.parameters.num_search_workers = 4
+    solver.parameters.num_search_workers = 1
+    solver.parameters.random_seed = 20261213
     status = solver.solve(model)
     status_name = solver.status_name(status)
     solve_ms = solver.wall_time * 1000.0
 
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        reasons = diagnose_conflicts(teams, orders, travel_sec)
+        reasons = diagnose_conflicts(teams, orders, travel_sec) if status == cp_model.INFEASIBLE else []
         if not reasons:
-            reasons = [f"求解器返回 {status_name}：组合时间窗/人员可用时段冲突，未找到满足所有硬约束的解。"]
+            reasons = [
+                "已证明当前模型无解；未提取最小冲突集。" if status == cp_model.INFEASIBLE
+                else f"求解器返回 {status_name}，未证明无解；不得展示空路线为可行方案。"
+            ]
         return CandidatePlan(
             strategy=weights.name,
             solver_status=status_name,
             feasible=False,
             solve_time_ms=round(solve_ms, 2),
             infeasibility_reasons=reasons,
+            total_time_ms=round((time.perf_counter() - started) * 1000, 2),
         )
 
     # 重建每条路线
@@ -444,14 +530,23 @@ def solve_with_cpsat(
 
     unassigned_ids = [pending_orders[i].id for i in range(n_orders) if solver.value(unassigned[i]) == 1]
 
-    return CandidatePlan(
+    plan = CandidatePlan(
         strategy=weights.name,
         solver_status=status_name,
-        feasible=True,
+        feasible=False,  # 只有独立校验通过后才可用。
         solve_time_ms=round(solve_ms, 2),
         routes=routes,
         unassigned_orders=unassigned_ids,
+        objective_value=solver.objective_value,
+        best_objective_bound=solver.best_objective_bound,
     )
+    ok, violations, metrics, changes = independent_validate_and_evaluate(
+        plan, teams, orders, travel_sec, event_effective_time, baseline_stops
+    )
+    plan.feasible = plan.validation_passed = ok
+    plan.violations, plan.metrics, plan.changes = violations, metrics, changes
+    plan.total_time_ms = round((time.perf_counter() - started) * 1000, 2)
+    return plan
 
 
 # ---------------------------------------------------------------------------
@@ -467,6 +562,12 @@ def independent_validate_and_evaluate(
     baseline_stops: dict[str, RouteStop] | None = None,
 ) -> tuple[bool, list[str], dict[str, Any], list[dict[str, Any]]]:
     """返回 (is_valid, violations, metrics, changes)。"""
+    try:
+        validate_inputs(teams, orders, travel_sec, event_effective_time, baseline_stops)
+    except ValueError as exc:
+        return False, [str(exc)], {}, []
+    if plan.solver_status not in {"OPTIMAL", "FEASIBLE"}:
+        return False, [f"无可校验解: {plan.solver_status}"], {}, []
     violations: list[str] = []
     team_map = {t.id: t for t in teams}
     order_map = {o.id: o for o in orders}
@@ -509,6 +610,10 @@ def independent_validate_and_evaluate(
             if order.locked and order.locked_team_id and order.locked_team_id != team_id:
                 violations.append(f"锁定工单 {order.id} 被擅自改派到 {team_id}（原锁定 {order.locked_team_id}）")
 
+            if any(type(v) is not int for v in (stop.arrival_time, stop.service_start, stop.departure_time)):
+                violations.append(f"工单 {order.id} 时间须为整数秒")
+                continue
+
             # 4) 独立重算时间递推
             leg = travel_sec[(cur_node, order.node)]
             total_travel_sec += leg
@@ -533,6 +638,11 @@ def independent_validate_and_evaluate(
             if expected_arrival < team.available_from or expected_departure > team.available_to:
                 violations.append(f"工单 {order.id} 超出小组 {team.id} 可用时段")
 
+            if order.locked and expected_arrival > order.latest_arrival:
+                violations.append(
+                    f"锁定预约 {order.id} 到达超时: {expected_arrival} > {order.latest_arrival}"
+                )
+
             # 6) 紧急 SLA 硬约束 vs 普通迟到统计
             if order.priority == "EMERGENCY":
                 if expected_arrival > order.latest_arrival:
@@ -550,6 +660,10 @@ def independent_validate_and_evaluate(
 
     # 7) 检查静默丢单 & 必分配工单
     declared_unassigned = set(plan.unassigned_orders)
+    if len(declared_unassigned) != len(plan.unassigned_orders):
+        violations.append("未分配列表存在重复 ID")
+    if declared_unassigned - pending_ids:
+        violations.append(f"未分配列表含未知或非待执行工单: {sorted(declared_unassigned - pending_ids)}")
     accounted = set(seen_orders.keys()) | declared_unassigned
     silent_dropped = pending_ids - accounted
     if silent_dropped:
@@ -559,7 +673,7 @@ def independent_validate_and_evaluate(
     if overlap:
         violations.append(f"工单同时出现在已分配与未分配列表: {sorted(overlap)}")
 
-    for oid in declared_unassigned:
+    for oid in declared_unassigned & pending_ids:
         o = order_map[oid]
         if o.priority == "EMERGENCY":
             violations.append(f"紧急工单 {oid} 未被分配")
@@ -605,6 +719,15 @@ def independent_validate_and_evaluate(
     )
 
     metrics = {
+        "total_travel_seconds": total_travel_sec,
+        "normal_lateness_seconds": normal_lateness_sec,
+        "total_abs_shift_seconds": total_abs_shift_sec,
+        "emergency_response_seconds": emergency_response_sec,
+        "pending_count": len(pending_ids),
+        "normal_count": sum(o.status == "PENDING" and o.priority == "NORMAL" for o in orders),
+        "emergency_count": sum(o.status == "PENDING" and o.priority == "EMERGENCY" for o in orders),
+        "adjustable_baseline_count": adjustable_baseline_count,
+        "unassigned_rate": round(len(declared_unassigned) / len(pending_ids), 3) if pending_ids else 0.0,
         "total_travel_min": round(total_travel_sec / 60.0, 1),
         "emergency_response_min": {k: round(v / 60.0, 1) for k, v in emergency_response_sec.items()},
         "normal_late_count": normal_late_count,
@@ -660,34 +783,20 @@ def main() -> int:
     print(f"指标: {metrics}")
     assert ok, f"基础排程校验失败: {viol}"
 
-    # 记录 08:30 快照下的基线停靠点（供扰动成本计算）
-    baseline_stops: dict[str, RouteStop] = {}
-    for stops in base_plan.routes.values():
-        for s in stops:
-            baseline_stops[s.work_order_id] = s
+    # 原排程只求解一次；事件时刻直接冻结，绝不重算基线或修改 W3 时间窗。
+    from p1_snapshot import freeze_snapshot, simulated_execution_states
 
-    # --- Case 2: 08:30 突发紧急插单 ---
-    # 08:30 快照：
-    #   - T1 正在执行 W1（预计 08:40 完工），故 W1 状态为 IN_PROGRESS，T1 可重排起点为 W1、可用时间 08:40
-    #   - T2 在 08:30 刚出发前往 W3 前被叫停重估（为演示三策略差异，令 T2 在 08:30 可从 D2 重新出发，W3 预约窗 08:40-09:15 锁定在 T2）
-    print("\n=== [Case 2] 动态紧急插单（08:30 快照：W1 执行中锁定 + 注入紧急单 E1，对比 3 策略） ===")
+    print("\n=== [Case 2] 08:30 直接冻结实际原排程 + 紧急插单（三策略） ===")
     event_t = hm_to_sec("08:30")
-    teams_0830 = [
-        TechnicianTeam("T1", "天河一班", frozenset({"HV", "LV", "METER"}), "W1", hm_to_sec("08:40"), hm_to_sec("12:00")),
-        TechnicianTeam("T2", "海珠二班", frozenset({"LV", "METER"}), "D2", hm_to_sec("08:30"), hm_to_sec("12:00")),
-    ]
-    orders_0830_base = [
-        WorkOrder("W1", "低压巡检(执行中)", "W1", frozenset({"LV"}), "NORMAL", 34 * 60, hm_to_sec("08:00"), hm_to_sec("08:30"), status="IN_PROGRESS"),
-        WorkOrder("W2", "高压配电箱检修", "W2", frozenset({"HV"}), "NORMAL", 30 * 60, hm_to_sec("08:30"), hm_to_sec("10:30")),
-        WorkOrder("W3", "表计预约更换(锁定)", "W3", frozenset({"METER"}), "NORMAL", 25 * 60, hm_to_sec("08:40"), hm_to_sec("09:15"), locked=True, locked_team_id="T2"),
-        WorkOrder("W4", "低压线路排查", "W4", frozenset({"LV"}), "NORMAL", 25 * 60, hm_to_sec("08:45"), hm_to_sec("10:30")),
-        WorkOrder("W5", "低压故障复查", "W5", frozenset({"LV"}), "NORMAL", 25 * 60, hm_to_sec("08:50"), hm_to_sec("10:30")),
-    ]
-    # 先在 08:30 无紧急单快照下算同一时刻基线（主文档 4.2：原排程和新排程应以同一事件时间快照比较）
-    snap_base_plan = solve_with_cpsat(teams_0830, orders_0830_base, travel, STRATEGIES["cost"], event_effective_time=event_t)
-    snap_base_stops = {s.work_order_id: s for stops in snap_base_plan.routes.values() for s in stops}
-    print("同快照原始基线（08:30 无紧急单）:")
-    print(format_routes(snap_base_plan.routes))
+    snapshot = freeze_snapshot(
+        "p0-original-v1", base_plan, teams_0800, orders_0800, travel, event_t,
+        simulated_execution_states(base_plan, teams_0800, event_t),
+    )
+    teams_0830, orders_0830_base = snapshot.teams, snapshot.orders
+    snap_base_stops = snapshot.baseline_stops
+    print("冻结前缀（保留原记录）:")
+    print(format_routes(snapshot.frozen_prefix))
+    print(f"剩余基线工单: {sorted(snap_base_stops)}")
 
     emergency_e1 = WorkOrder(
         "E1", "突发配电房跳闸抢修", "E1", frozenset({"LV"}), "EMERGENCY", 20 * 60,

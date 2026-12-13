@@ -1,0 +1,47 @@
+=== [Case 1] 基础全局排程（08:00 快照：2 小组、5 普通工单） ===
+状态: OPTIMAL | 求解耗时: 3.74 ms | 独立校验: PASS
+  T1: W1[到08:06/开08:06/完08:40] -> W4[到08:50/开08:50/完09:15] -> W2[到09:25/开09:25/完09:55]
+  T2: W3[到08:10/开08:15/完08:40] -> W5[到08:52/开08:52/完09:17]
+指标: {'total_travel_seconds': 2880, 'normal_lateness_seconds': 0, 'total_abs_shift_seconds': 0, 'emergency_response_seconds': {}, 'pending_count': 5, 'normal_count': 5, 'emergency_count': 0, 'adjustable_baseline_count': 0, 'unassigned_rate': 0.0, 'total_travel_min': 48.0, 'emergency_response_min': {}, 'normal_late_count': 0, 'normal_lateness_min': 0.0, 'unassigned_count': 0, 'team_changed_count': 0, 'time_shifted_count': 0, 'total_abs_shift_min': 0.0, 'disruption_rate': 0.0, 'hard_violations': 0}
+
+=== [Case 2] 08:30 直接冻结实际原排程 + 紧急插单（三策略） ===
+冻结前缀（保留原记录）:
+  T1: W1[到08:06/开08:06/完08:40]
+  T2: W3[到08:10/开08:15/完08:40]
+剩余基线工单: ['W2', 'W4', 'W5']
+
+--- 策略 [response] | 状态=OPTIMAL | 求解=3.06ms | 校验=PASS ---
+  T1: W4[到08:50/开08:50/完09:15] -> W2[到09:25/开09:25/完09:55]
+  T2: E1[到08:54/开08:54/完09:14] -> W5[到09:29/开09:29/完09:54]
+指标: {'total_travel_seconds': 2940, 'normal_lateness_seconds': 0, 'total_abs_shift_seconds': 2220, 'emergency_response_seconds': {'E1': 1440}, 'pending_count': 4, 'normal_count': 3, 'emergency_count': 1, 'adjustable_baseline_count': 3, 'unassigned_rate': 0.0, 'total_travel_min': 49.0, 'emergency_response_min': {'E1': 24.0}, 'normal_late_count': 0, 'normal_lateness_min': 0.0, 'unassigned_count': 0, 'team_changed_count': 0, 'time_shifted_count': 1, 'total_abs_shift_min': 37.0, 'disruption_rate': 0.333, 'hard_violations': 0}
+变更明细 (1项): [{'order_id': 'W5', 'old_team': 'T2', 'new_team': 'T2', 'old_arrival': '08:52', 'new_arrival': '09:29', 'delta_min': 37.0}]
+
+--- 策略 [stability] | 状态=OPTIMAL | 求解=2.95ms | 校验=PASS ---
+  T1: W4[到08:50/开08:50/完09:15] -> W2[到09:25/开09:25/完09:55]
+  T2: E1[到08:54/开08:54/完09:14] -> W5[到09:29/开09:29/完09:54]
+指标: {'total_travel_seconds': 2940, 'normal_lateness_seconds': 0, 'total_abs_shift_seconds': 2220, 'emergency_response_seconds': {'E1': 1440}, 'pending_count': 4, 'normal_count': 3, 'emergency_count': 1, 'adjustable_baseline_count': 3, 'unassigned_rate': 0.0, 'total_travel_min': 49.0, 'emergency_response_min': {'E1': 24.0}, 'normal_late_count': 0, 'normal_lateness_min': 0.0, 'unassigned_count': 0, 'team_changed_count': 0, 'time_shifted_count': 1, 'total_abs_shift_min': 37.0, 'disruption_rate': 0.333, 'hard_violations': 0}
+变更明细 (1项): [{'order_id': 'W5', 'old_team': 'T2', 'new_team': 'T2', 'old_arrival': '08:52', 'new_arrival': '09:29', 'delta_min': 37.0}]
+
+--- 策略 [cost] | 状态=OPTIMAL | 求解=3.16ms | 校验=PASS ---
+  T1: W4[到08:50/开08:50/完09:15] -> W2[到09:25/开09:25/完09:55]
+  T2: E1[到08:54/开08:54/完09:14] -> W5[到09:29/开09:29/完09:54]
+指标: {'total_travel_seconds': 2940, 'normal_lateness_seconds': 0, 'total_abs_shift_seconds': 2220, 'emergency_response_seconds': {'E1': 1440}, 'pending_count': 4, 'normal_count': 3, 'emergency_count': 1, 'adjustable_baseline_count': 3, 'unassigned_rate': 0.0, 'total_travel_min': 49.0, 'emergency_response_min': {'E1': 24.0}, 'normal_late_count': 0, 'normal_lateness_min': 0.0, 'unassigned_count': 0, 'team_changed_count': 0, 'time_shifted_count': 1, 'total_abs_shift_min': 37.0, 'disruption_rate': 0.333, 'hard_violations': 0}
+变更明细 (1项): [{'order_id': 'W5', 'old_team': 'T2', 'new_team': 'T2', 'old_arrival': '08:52', 'new_arrival': '09:29', 'delta_min': 37.0}]
+
+=== [Case 3] 不可行场景 A：高压紧急单 SLA 物理不可达 ===
+状态: INFEASIBLE | feasible=False | 耗时=0.4ms
+不可行原因: ['硬期限工单 E_SLA(特级高压故障(超紧SLA)) 要求最晚 08:50 到达，即使忽略其他服务，最短路径到达下界 08:58 仍超限（物理不可达）。']
+
+=== [Case 4] 不可行场景 B：所需特种技能无人具备 ===
+状态: INFEASIBLE | feasible=False | 耗时=0.12ms
+不可行原因: ["工单 E_SKILL(特种吊车抢修) 需要技能 ['TRANSFORMER_CRANE']，当前无满足技能/锁定条件的可用小组。"]
+
+=== [Case 5] 独立校验器反向自测（确认能捕获静默丢单与时间篡改） ===
+篡改方案校验结果: BLOCKED (符合预期)
+  - 捕获违规: 工单 W2 到达时间不一致：方案=2460s，独立重算=3240s
+  - 捕获违规: 工单 W2 服务开始时间不一致：方案=2460s，独立重算=3240s
+  - 捕获违规: 工单 W2 离开时间不一致：方案=4260s，独立重算=5040s
+  - 捕获违规: 工单 W3 状态为 IN_PROGRESS，不得进入重排路线
+  - 捕获违规: 检测到静默丢单: ['W4', 'W5']
+
+ALL P0-04 CHECKS PASSED.

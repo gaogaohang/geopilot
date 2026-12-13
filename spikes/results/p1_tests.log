@@ -1,0 +1,35 @@
+test_deterministic_directed_matrix_and_source (test_p1_solver.ScaleFixtureTests.test_deterministic_directed_matrix_and_source) ... ok
+test_four_event_classes_and_three_objectives (test_p1_solver.ScaleFixtureTests.test_four_event_classes_and_three_objectives) ... ok
+test_completed_all_no_orders_reintroduced (test_p1_solver.SnapshotTests.test_completed_all_no_orders_reintroduced) ... ok
+test_completed_and_idle_at_departure_boundary (test_p1_solver.SnapshotTests.test_completed_and_idle_at_departure_boundary) ... ok
+test_composition_rejects_altered_start (test_p1_solver.SnapshotTests.test_composition_rejects_altered_start) ... ok
+test_composition_rejects_prefix_tampering (test_p1_solver.SnapshotTests.test_composition_rejects_prefix_tampering) ... ok
+test_enroute_waiting_and_service_no_teleport (test_p1_solver.SnapshotTests.test_enroute_waiting_and_service_no_teleport) ... ok
+test_idle_before_first_departure (test_p1_solver.SnapshotTests.test_idle_before_first_departure) ... ok
+test_idle_before_future_available_time (test_p1_solver.SnapshotTests.test_idle_before_future_available_time) ... ok
+test_inconsistent_execution_state_rejected (test_p1_solver.SnapshotTests.test_inconsistent_execution_state_rejected) ... ok
+test_invalid_original_rejected (test_p1_solver.SnapshotTests.test_invalid_original_rejected) ... ok
+test_no_resolve_and_no_source_mutation (test_p1_solver.SnapshotTests.test_no_resolve_and_no_source_mutation) ... ok
+test_original_unassigned_is_explicit_and_adjustable (test_p1_solver.SnapshotTests.test_original_unassigned_is_explicit_and_adjustable) ... ok
+test_unavailable_after_current_commitment (test_p1_solver.SnapshotTests.test_unavailable_after_current_commitment) ... ok
+test_bad_budget_and_weights (test_p1_solver.SolverTests.test_bad_budget_and_weights) ... ok
+test_duplicate_ids_and_bad_units (test_p1_solver.SolverTests.test_duplicate_ids_and_bad_units) ... ok
+test_early_arrival_waiting_is_not_late (test_p1_solver.SolverTests.test_early_arrival_waiting_is_not_late) ... ok
+test_emergency_sla_and_skill (test_p1_solver.SolverTests.test_emergency_sla_and_skill) ... ok
+test_invalid_locked_owner (test_p1_solver.SolverTests.test_invalid_locked_owner) ... ok
+test_invalid_time_window (test_p1_solver.SolverTests.test_invalid_time_window) ... ok
+test_locked_cannot_be_unassigned (test_p1_solver.SolverTests.test_locked_cannot_be_unassigned) ... ok
+test_locked_cannot_change_team (test_p1_solver.SolverTests.test_locked_cannot_change_team) ... ok
+test_locked_late_solver_and_independent_validator (test_p1_solver.SolverTests.test_locked_late_solver_and_independent_validator) ... ok
+test_missing_edge_not_zero_filled (test_p1_solver.SolverTests.test_missing_edge_not_zero_filled) ... ok
+test_nonmetric_direct_time_is_not_physical_proof (test_p1_solver.SolverTests.test_nonmetric_direct_time_is_not_physical_proof) ... ok
+test_silent_drop (test_p1_solver.SolverTests.test_silent_drop) ... ok
+test_tampered_arrival (test_p1_solver.SolverTests.test_tampered_arrival) ... ok
+test_unknown_is_not_infeasible_or_valid_empty_plan (test_p1_solver.SolverTests.test_unknown_is_not_infeasible_or_valid_empty_plan) ... ok
+test_unknown_team_order_and_duplicate_assignment (test_p1_solver.SolverTests.test_unknown_team_order_and_duplicate_assignment) ... ok
+test_unknown_unassigned_id_and_duplicate (test_p1_solver.SolverTests.test_unknown_unassigned_id_and_duplicate) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 5.335s
+
+OK
