@@ -1,0 +1,848 @@
+{
+  "id": "gz_power_4x14",
+  "name": "广州模拟运维 · 4组14单",
+  "description": "自建广州天河、珠江新城、海珠模拟点位；非真实电网、非客户地址。所有耗时为合成值，连线为示意，不用于导航。",
+  "data_mode": "SIMULATED",
+  "geometry_mode": "SCHEMATIC",
+  "coordinate_system": "GCJ-02",
+  "timezone": "Asia/Shanghai",
+  "base_date": "2026-12-13",
+  "time_origin": "08:00:00",
+  "simulation_time": 0,
+  "spatial_source": "SELF_BUILT_SYNTHETIC_NOT_AMAP",
+  "teams": [
+    {
+      "id": "T1",
+      "name": "模拟运维1组",
+      "skills": [
+        "HV",
+        "LV"
+      ],
+      "start_node": "S1",
+      "location": {
+        "longitude": 113.327,
+        "latitude": 23.137,
+        "coordinate_system": "GCJ-02"
+      },
+      "available_from": 0,
+      "available_to": 32400,
+      "current_task_id": null,
+      "color": "#2374e1"
+    },
+    {
+      "id": "T2",
+      "name": "模拟运维2组",
+      "skills": [
+        "LV",
+        "METER"
+      ],
+      "start_node": "S2",
+      "location": {
+        "longitude": 113.321,
+        "latitude": 23.119,
+        "coordinate_system": "GCJ-02"
+      },
+      "available_from": 0,
+      "available_to": 32400,
+      "current_task_id": null,
+      "color": "#e58b20"
+    },
+    {
+      "id": "T3",
+      "name": "模拟运维3组",
+      "skills": [
+        "HV",
+        "METER"
+      ],
+      "start_node": "S3",
+      "location": {
+        "longitude": 113.303,
+        "latitude": 23.102,
+        "coordinate_system": "GCJ-02"
+      },
+      "available_from": 0,
+      "available_to": 32400,
+      "current_task_id": null,
+      "color": "#8b5ac7"
+    },
+    {
+      "id": "T4",
+      "name": "模拟运维4组",
+      "skills": [
+        "LV"
+      ],
+      "start_node": "S4",
+      "location": {
+        "longitude": 113.341,
+        "latitude": 23.096,
+        "coordinate_system": "GCJ-02"
+      },
+      "available_from": 0,
+      "available_to": 32400,
+      "current_task_id": null,
+      "color": "#148a77"
+    }
+  ],
+  "orders": [
+    {
+      "id": "W1",
+      "name": "模拟作业点01",
+      "node": "N1",
+      "location": {
+        "longitude": 113.334,
+        "latitude": 23.14,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "HV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1500,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W2",
+      "name": "模拟作业点02",
+      "node": "N2",
+      "location": {
+        "longitude": 113.323,
+        "latitude": 23.126,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "LV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1200,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W3",
+      "name": "模拟作业点03",
+      "node": "N3",
+      "location": {
+        "longitude": 113.307,
+        "latitude": 23.105,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "METER"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1500,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W4",
+      "name": "模拟作业点04",
+      "node": "N4",
+      "location": {
+        "longitude": 113.343,
+        "latitude": 23.101,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "LV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1200,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W5",
+      "name": "模拟作业点05",
+      "node": "N5",
+      "location": {
+        "longitude": 113.343,
+        "latitude": 23.135,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "HV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1500,
+      "earliest_start": 3600,
+      "latest_arrival": 9000,
+      "status": "PENDING",
+      "locked": true,
+      "locked_team_id": "T1"
+    },
+    {
+      "id": "W6",
+      "name": "模拟作业点06",
+      "node": "N6",
+      "location": {
+        "longitude": 113.329,
+        "latitude": 23.119,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "METER"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1200,
+      "earliest_start": 3000,
+      "latest_arrival": 9000,
+      "status": "PENDING",
+      "locked": true,
+      "locked_team_id": "T2"
+    },
+    {
+      "id": "W7",
+      "name": "模拟作业点07",
+      "node": "N7",
+      "location": {
+        "longitude": 113.315,
+        "latitude": 23.111,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "HV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1500,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W8",
+      "name": "模拟作业点08",
+      "node": "N8",
+      "location": {
+        "longitude": 113.337,
+        "latitude": 23.091,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "LV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1200,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W9",
+      "name": "模拟作业点09",
+      "node": "N9",
+      "location": {
+        "longitude": 113.349,
+        "latitude": 23.128,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "LV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1500,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W10",
+      "name": "模拟作业点10",
+      "node": "N10",
+      "location": {
+        "longitude": 113.333,
+        "latitude": 23.113,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "LV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1200,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W11",
+      "name": "模拟作业点11",
+      "node": "N11",
+      "location": {
+        "longitude": 113.31,
+        "latitude": 23.095,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "METER"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1500,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W12",
+      "name": "模拟作业点12",
+      "node": "N12",
+      "location": {
+        "longitude": 113.328,
+        "latitude": 23.088,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "LV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1200,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W13",
+      "name": "模拟作业点13",
+      "node": "N13",
+      "location": {
+        "longitude": 113.352,
+        "latitude": 23.143,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "HV"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1500,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    },
+    {
+      "id": "W14",
+      "name": "模拟作业点14",
+      "node": "N14",
+      "location": {
+        "longitude": 113.319,
+        "latitude": 23.116,
+        "coordinate_system": "GCJ-02"
+      },
+      "required_skills": [
+        "METER"
+      ],
+      "priority": "NORMAL",
+      "service_seconds": 1200,
+      "earliest_start": 0,
+      "latest_arrival": 25200,
+      "status": "PENDING",
+      "locked": false,
+      "locked_team_id": null
+    }
+  ],
+  "simulated_travel_seconds": {
+    "S1": {
+      "S1": 0,
+      "S2": 840,
+      "S3": 1500,
+      "S4": 1560,
+      "N1": 480,
+      "N2": 600,
+      "N3": 1380,
+      "N4": 1440,
+      "N5": 720,
+      "N6": 840,
+      "N7": 1140,
+      "N8": 1680,
+      "N9": 960,
+      "N10": 1020,
+      "N11": 1620,
+      "N12": 1740,
+      "N13": 960,
+      "N14": 960
+    },
+    "S2": {
+      "S1": 840,
+      "S2": 0,
+      "S3": 1020,
+      "S4": 1200,
+      "N1": 1020,
+      "N2": 540,
+      "N3": 900,
+      "N4": 1140,
+      "N5": 1080,
+      "N6": 540,
+      "N7": 600,
+      "N8": 1260,
+      "N9": 1140,
+      "N10": 660,
+      "N11": 1080,
+      "N12": 1260,
+      "N13": 1440,
+      "N14": 420
+    },
+    "S3": {
+      "S1": 1560,
+      "S2": 1020,
+      "S3": 0,
+      "S4": 1380,
+      "N1": 1740,
+      "N2": 1260,
+      "N3": 480,
+      "N4": 1440,
+      "N5": 1800,
+      "N6": 1200,
+      "N7": 780,
+      "N8": 1320,
+      "N9": 1800,
+      "N10": 1200,
+      "N11": 600,
+      "N12": 1140,
+      "N13": 2160,
+      "N14": 960
+    },
+    "S4": {
+      "S1": 1560,
+      "S2": 1140,
+      "S3": 1320,
+      "S4": 0,
+      "N1": 1620,
+      "N2": 1320,
+      "N3": 1260,
+      "N4": 420,
+      "N5": 1440,
+      "N6": 1020,
+      "N7": 1140,
+      "N8": 480,
+      "N9": 1260,
+      "N10": 840,
+      "N11": 1140,
+      "N12": 720,
+      "N13": 1740,
+      "N14": 1140
+    },
+    "N1": {
+      "S1": 540,
+      "S2": 1020,
+      "S3": 1740,
+      "S4": 1620,
+      "N1": 0,
+      "N2": 840,
+      "N3": 1560,
+      "N4": 1500,
+      "N5": 600,
+      "N6": 960,
+      "N7": 1320,
+      "N8": 1800,
+      "N9": 840,
+      "N10": 1140,
+      "N11": 1800,
+      "N12": 1860,
+      "N13": 780,
+      "N14": 1140
+    },
+    "N2": {
+      "S1": 660,
+      "S2": 540,
+      "S3": 1260,
+      "S4": 1380,
+      "N1": 840,
+      "N2": 0,
+      "N3": 1080,
+      "N4": 1260,
+      "N5": 960,
+      "N6": 600,
+      "N7": 840,
+      "N8": 1440,
+      "N9": 1020,
+      "N10": 780,
+      "N11": 1320,
+      "N12": 1500,
+      "N13": 1260,
+      "N14": 660
+    },
+    "N3": {
+      "S1": 1380,
+      "S2": 840,
+      "S3": 420,
+      "S4": 1260,
+      "N1": 1560,
+      "N2": 1020,
+      "N3": 0,
+      "N4": 1260,
+      "N5": 1620,
+      "N6": 1020,
+      "N7": 540,
+      "N8": 1200,
+      "N9": 1620,
+      "N10": 1020,
+      "N11": 600,
+      "N12": 1020,
+      "N13": 1980,
+      "N14": 720
+    },
+    "N4": {
+      "S1": 1440,
+      "S2": 1140,
+      "S3": 1380,
+      "S4": 480,
+      "N1": 1500,
+      "N2": 1260,
+      "N3": 1320,
+      "N4": 0,
+      "N5": 1320,
+      "N6": 960,
+      "N7": 1140,
+      "N8": 660,
+      "N9": 1140,
+      "N10": 780,
+      "N11": 1200,
+      "N12": 840,
+      "N13": 1560,
+      "N14": 1080
+    },
+    "N5": {
+      "S1": 780,
+      "S2": 1080,
+      "S3": 1800,
+      "S4": 1500,
+      "N1": 600,
+      "N2": 960,
+      "N3": 1680,
+      "N4": 1380,
+      "N5": 0,
+      "N6": 960,
+      "N7": 1380,
+      "N8": 1680,
+      "N9": 600,
+      "N10": 1020,
+      "N11": 1860,
+      "N12": 1800,
+      "N13": 660,
+      "N14": 1200
+    },
+    "N6": {
+      "S1": 840,
+      "S2": 480,
+      "S3": 1140,
+      "S4": 1020,
+      "N1": 900,
+      "N2": 540,
+      "N3": 1020,
+      "N4": 960,
+      "N5": 900,
+      "N6": 0,
+      "N7": 720,
+      "N8": 1140,
+      "N9": 900,
+      "N10": 480,
+      "N11": 1140,
+      "N12": 1200,
+      "N13": 1200,
+      "N14": 540
+    },
+    "N7": {
+      "S1": 1140,
+      "S2": 600,
+      "S3": 720,
+      "S4": 1140,
+      "N1": 1320,
+      "N2": 780,
+      "N3": 600,
+      "N4": 1140,
+      "N5": 1380,
+      "N6": 780,
+      "N7": 0,
+      "N8": 1140,
+      "N9": 1380,
+      "N10": 780,
+      "N11": 780,
+      "N12": 1080,
+      "N13": 1680,
+      "N14": 480
+    },
+    "N8": {
+      "S1": 1740,
+      "S2": 1260,
+      "S3": 1320,
+      "S4": 540,
+      "N1": 1800,
+      "N2": 1440,
+      "N3": 1260,
+      "N4": 660,
+      "N5": 1680,
+      "N6": 1200,
+      "N7": 1200,
+      "N8": 0,
+      "N9": 1500,
+      "N10": 1020,
+      "N11": 1080,
+      "N12": 600,
+      "N13": 1920,
+      "N14": 1200
+    },
+    "N9": {
+      "S1": 960,
+      "S2": 1080,
+      "S3": 1740,
+      "S4": 1260,
+      "N1": 840,
+      "N2": 960,
+      "N3": 1620,
+      "N4": 1080,
+      "N5": 540,
+      "N6": 900,
+      "N7": 1320,
+      "N8": 1440,
+      "N9": 0,
+      "N10": 900,
+      "N11": 1740,
+      "N12": 1620,
+      "N13": 720,
+      "N14": 1200
+    },
+    "N10": {
+      "S1": 1020,
+      "S2": 660,
+      "S3": 1200,
+      "S4": 840,
+      "N1": 1140,
+      "N2": 780,
+      "N3": 1080,
+      "N4": 780,
+      "N5": 1020,
+      "N6": 540,
+      "N7": 780,
+      "N8": 960,
+      "N9": 960,
+      "N10": 0,
+      "N11": 1140,
+      "N12": 1080,
+      "N13": 1320,
+      "N14": 720
+    },
+    "N11": {
+      "S1": 1680,
+      "S2": 1140,
+      "S3": 600,
+      "S4": 1200,
+      "N1": 1860,
+      "N2": 1320,
+      "N3": 660,
+      "N4": 1260,
+      "N5": 1860,
+      "N6": 1200,
+      "N7": 840,
+      "N8": 1080,
+      "N9": 1800,
+      "N10": 1140,
+      "N11": 0,
+      "N12": 840,
+      "N13": 2160,
+      "N14": 1020
+    },
+    "N12": {
+      "S1": 1740,
+      "S2": 1200,
+      "S3": 1080,
+      "S4": 720,
+      "N1": 1860,
+      "N2": 1440,
+      "N3": 1020,
+      "N4": 840,
+      "N5": 1740,
+      "N6": 1200,
+      "N7": 1020,
+      "N8": 540,
+      "N9": 1620,
+      "N10": 1020,
+      "N11": 780,
+      "N12": 0,
+      "N13": 2040,
+      "N14": 1140
+    },
+    "N13": {
+      "S1": 1020,
+      "S2": 1440,
+      "S3": 2100,
+      "S4": 1740,
+      "N1": 780,
+      "N2": 1260,
+      "N3": 1980,
+      "N4": 1560,
+      "N5": 660,
+      "N6": 1260,
+      "N7": 1680,
+      "N8": 1920,
+      "N9": 780,
+      "N10": 1320,
+      "N11": 2160,
+      "N12": 2100,
+      "N13": 0,
+      "N14": 1500
+    },
+    "N14": {
+      "S1": 1020,
+      "S2": 420,
+      "S3": 960,
+      "S4": 1200,
+      "N1": 1140,
+      "N2": 660,
+      "N3": 780,
+      "N4": 1140,
+      "N5": 1200,
+      "N6": 600,
+      "N7": 540,
+      "N8": 1200,
+      "N9": 1260,
+      "N10": 720,
+      "N11": 1020,
+      "N12": 1200,
+      "N13": 1560,
+      "N14": 0
+    }
+  },
+  "initial_schedule": {
+    "id": "gz_power_4x14_original",
+    "version": 1,
+    "scenario_id": "gz_power_4x14",
+    "generated_at": "2026-12-13T08:00:00+08:00",
+    "team_routes": {
+      "T1": [
+        {
+          "work_order_id": "W1",
+          "assigned_team_id": "T1",
+          "arrival_time": 480,
+          "service_start": 480,
+          "departure_time": 1980
+        },
+        {
+          "work_order_id": "W5",
+          "assigned_team_id": "T1",
+          "arrival_time": 2580,
+          "service_start": 3600,
+          "departure_time": 5100
+        },
+        {
+          "work_order_id": "W9",
+          "assigned_team_id": "T1",
+          "arrival_time": 5700,
+          "service_start": 5700,
+          "departure_time": 7200
+        },
+        {
+          "work_order_id": "W13",
+          "assigned_team_id": "T1",
+          "arrival_time": 7920,
+          "service_start": 7920,
+          "departure_time": 9420
+        }
+      ],
+      "T2": [
+        {
+          "work_order_id": "W2",
+          "assigned_team_id": "T2",
+          "arrival_time": 540,
+          "service_start": 540,
+          "departure_time": 1740
+        },
+        {
+          "work_order_id": "W6",
+          "assigned_team_id": "T2",
+          "arrival_time": 2340,
+          "service_start": 3000,
+          "departure_time": 4200
+        },
+        {
+          "work_order_id": "W10",
+          "assigned_team_id": "T2",
+          "arrival_time": 4680,
+          "service_start": 4680,
+          "departure_time": 5880
+        },
+        {
+          "work_order_id": "W14",
+          "assigned_team_id": "T2",
+          "arrival_time": 6600,
+          "service_start": 6600,
+          "departure_time": 7800
+        }
+      ],
+      "T3": [
+        {
+          "work_order_id": "W3",
+          "assigned_team_id": "T3",
+          "arrival_time": 480,
+          "service_start": 480,
+          "departure_time": 1980
+        },
+        {
+          "work_order_id": "W7",
+          "assigned_team_id": "T3",
+          "arrival_time": 2520,
+          "service_start": 2520,
+          "departure_time": 4020
+        },
+        {
+          "work_order_id": "W11",
+          "assigned_team_id": "T3",
+          "arrival_time": 4800,
+          "service_start": 4800,
+          "departure_time": 6300
+        }
+      ],
+      "T4": [
+        {
+          "work_order_id": "W4",
+          "assigned_team_id": "T4",
+          "arrival_time": 420,
+          "service_start": 420,
+          "departure_time": 1620
+        },
+        {
+          "work_order_id": "W8",
+          "assigned_team_id": "T4",
+          "arrival_time": 2280,
+          "service_start": 2280,
+          "departure_time": 3480
+        },
+        {
+          "work_order_id": "W12",
+          "assigned_team_id": "T4",
+          "arrival_time": 4080,
+          "service_start": 4080,
+          "departure_time": 5280
+        }
+      ]
+    },
+    "unassigned_order_ids": [],
+    "spatial_snapshot_id": "gz_power_4x14_synthetic_v1",
+    "source": "PROVIDED_SIMULATED_ORIGINAL",
+    "geometry_mode": "SCHEMATIC"
+  }
+}

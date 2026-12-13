@@ -1,0 +1,7 @@
+Vite HTML: HTTP 200 / GeoPilot entry PASS
+/api/health HTTP 200 / JSON PASS
+/api/scenarios HTTP 200 / JSON PASS
+/api/scenarios/gz_power_4x14 HTTP 200 / JSON PASS
+/api/scenarios/gz_power_4x16 HTTP 200 / JSON PASS
+/api/config/map HTTP 200 / JSON PASS
+Live backend + Vite /api proxy smoke: PASS; no map credentials or AMap calls used.

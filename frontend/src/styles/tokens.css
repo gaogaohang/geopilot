@@ -1,0 +1,88 @@
+/* ==========================================================================
+   域策 GeoPilot · V2 Apple Liquid Glass Design System
+   主调：清透银白光学玻璃 + GeoPilot 空间深钴蓝（零彩虹渐变、零土黄杂色）
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --font-mono:
+    ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Brand Identity — GeoPilot Spatial Cobalt */
+  --brand: #1a66ff;
+  --brand-deep: #0f4cd6;
+  --brand-soft: rgba(26, 102, 255, 0.10);
+  --brand-soft-strong: rgba(26, 102, 255, 0.16);
+  --brand-ring: rgba(26, 102, 255, 0.28);
+
+  /* Optical Liquid Glass Tiers */
+  --glass-surface: rgba(252, 253, 255, 0.78);
+  --glass-elevated: rgba(255, 255, 255, 0.88);
+  --glass-recessed: rgba(15, 23, 42, 0.045);
+  --glass-hover: rgba(255, 255, 255, 0.86);
+
+  /* Specular Refraction & Hairlines */
+  --glass-specular: rgba(255, 255, 255, 0.96);
+  --glass-rim: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(15, 23, 42, 0.075);
+  --glass-border-strong: rgba(15, 23, 42, 0.13);
+  --glass-divider: rgba(15, 23, 42, 0.065);
+
+  /* Blur & Layered Ambient Shadow */
+  --glass-blur: blur(28px) saturate(195%);
+  --glass-blur-sm: blur(16px) saturate(175%);
+  --shadow-island:
+    0 24px 56px rgba(15, 23, 42, 0.11),
+    0 4px 14px rgba(15, 23, 42, 0.045),
+    inset 0 1px 0 var(--glass-specular),
+    inset 0 0 0 0.5px var(--glass-rim);
+  --shadow-pill:
+    0 10px 28px rgba(15, 23, 42, 0.085),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 var(--glass-specular);
+
+  /* Ink Hierarchy */
+  --ink-primary: #111827;
+  --ink-secondary: #374151;
+  --ink-tertiary: #6b7280;
+  --ink-muted: #9ca3af;
+
+  /* Restrained Semantic Accents (Used ONLY where semantically required) */
+  --lock-ink: #b45309;
+  --lock-bg: rgba(245, 158, 11, 0.11);
+  --lock-border: rgba(217, 119, 6, 0.30);
+
+  --live-dot: #10b981;
+  --danger-ink: #dc2626;
+  --danger-bg: rgba(239, 68, 68, 0.09);
+  --danger-border: rgba(239, 68, 68, 0.24);
+
+  /* Canvas Base */
+  --canvas-bg: #f1f4f8;
+
+  /* Geometry */
+  --gutter: 16px;
+  --sidebar-width: 332px;
+  --radius-island: 24px;
+  --radius-card: 16px;
+  --radius-control: 11px;
+  --radius-pill: 999px;
+
+  /* Apple Spring Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-base: 240ms;
+  --dur-panel: 340ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-panel: 0ms;
+  }
+}

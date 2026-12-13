@@ -56,17 +56,20 @@
 
 ## 5. 当前项目状态与入口（随阶段推进持续更新）
 
-- **当前阶段**：`P2 核心开发（D1 启动）`（提前 1 天进入开发；目标 12.21 前完成端到端 MVP，12.26 提交）
+- **当前阶段**：`P2 核心开发（D1 已通过，进入 D2–D4 核心闭环加速包）`（目标 12.21 前完成端到端 MVP，12.26 提交）
 - **已完成阶段**：
   - `P0`：有条件通过（规则、高德 Web API & MCP 15 工具、2 组 5 单 Spike 实测完成）。
-  - `P1`：**已通过 AGY 审核与 Mac ARM64 本机复验**（`docs/P1_DESIGN.md` V1.2 + `spikes/p1_snapshot.py` + 30/30 测试 PASS + 4 组 14/16 单 72 次压测 `22 OPTIMAL / 14 FEASIBLE / 36 INFEASIBLE / 0 UNKNOWN`，36/36 独立校验与前缀拼接 PASS，0 硬违规）。
-- **P2 必须关闭的遗留验证事项与工程补丁**：
-  1. **D1 优先关闭**：前端高德 JS API 2.0 底图、点位与线路渲染实测 + 广州 4 组 14/16 单模拟场景 JSON。
-  2. **D2 关闭**：高德 Web 共享限速适配器（≤ 2 QPS，插单反向批量 + 正向按剩余 `PENDING` 节点补查）、控制台配额扣减核对、DeepSeek 模型 API 严格 JSON 事件抽取实测（待 `.env` 补齐 `LLM_BASE_URL`）。
-  3. **D3–D4 迁入 `backend/app/optimizer/` 时同步落地 3 项补丁**：① `diagnose_conflicts` 补人员可用窗口不足诊断；② 不可行弧剪枝 + 多核求解（4 workers）+ 默认 1–2s 交互预算；③ 连续多事件采用后排程的合法空闲间隙建模。
-  4. **D6 关闭**：高德千舆 `isochrone` 扣费规则复核与单次异步实测（非阻塞按需按钮）。
+  - `P1`：**已通过 AGY 审核与 Mac ARM64 本机复验**（`docs/P1_DESIGN.md` V1.2 + 30/30 测试 + 4 组 14/16 单 72 次压测，0 硬违规）。
+  - `P2 D1`：**已通过 AGY 审核与本地浏览器实测**（`backend/` 37/37 PASS、`frontend/` 9/9 PASS + build PASS、广州 4×14/4×16 模拟场景、高德 JS API 2.0 + `/_AMapService` 服务端安全代理与 Apple Liquid Glass V2 前端视觉底座实测通过，**JS API 必关项已关闭**）。
+- **前端视觉基线约束（2026-12-13 负责人确认）**：
+  - `frontend/src/styles/tokens.css`（清透银白光学玻璃 + GeoPilot 空间深钴蓝 `#1A66FF`）与 Apple Maps 单侧悬浮玻璃岛（`sidebar-island`）+ 75% 纯净地图 + 按需右侧详情卡布局由 AGY 兜底把关。
+  - GPT 接入 D2–D6 业务数据与交互组件时，必须复用既有玻璃原子类（`.glass-island`、`.glass-card`、`.glass-pill`、`.glass-btn`）与 CSS 变量，严禁改回硬切三栏大墙、彩虹渐变或满屏黄色警告条；终极视觉与动效精修由 AGY 兜底。
+- **P2 剩余必关事项**：
+  1. **D2–D4 加速包**：高德 Web 共享限速适配器（≤ 2 QPS）+ 正式求解/冻结/校验/贪心引擎迁入 `backend/app/optimizer/`（含 3 项 P1 补丁）+ `simulate`/`adopt` API + 前端三策略切换与人工采用闭环；同步核对控制台配额扣减。
+  2. **D5 关闭**：DeepSeek 模型 API 严格 JSON 事件抽取实测（待 `.env` 补齐 `LLM_BASE_URL`）+ 高德 MCP 地理编码/POI 集成。
+  3. **D6 关闭**：高德千舆 `isochrone` 扣费规则复核、单次异步实测与非阻塞按需按钮接入。
 - **当前核心文档与脚本**：
   - `docs/P1_DESIGN.md`（V1.2）：P2 实现的权威设计契约。
-  - `docs/P1_DELIVERY.md`：P1 交付与压测记录。
-  - `spikes/p0_amap_probe.py`、`spikes/p0_solver_spike.py`、`spikes/p1_snapshot.py`、`spikes/p1_benchmark.py`、`spikes/test_p1_solver.py`：P0/P1 验证基线。
+  - `docs/P1_DELIVERY.md`、`docs/P2_D1_DELIVERY.md`：阶段交付与复验记录。
+  - `backend/`、`frontend/`、`scenarios/`：正式应用代码与广州自建模拟场景。
 - **工作流交接要求**：GPT 每次完成任务后，输出变更文件清单、实际执行命令与脱敏测试输出、已验证/未验证假设与待决事项，交由 AGY 独立审查与本地复验；AGY 审核通过后统一回写阶段状态并提交推送 Git（GPT 本地自用 `agent.md` 交接文件不提交 Git）。严格区分已验证事实与待验证事项。
