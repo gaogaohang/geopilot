@@ -34,6 +34,7 @@ class TechnicianTeam:
     start_node: str
     available_from: int  # 秒（相对 08:00）
     available_to: int
+    address: str = ""
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,7 @@ class WorkOrder:
     locked: bool = False
     locked_team_id: str | None = None
     created_at: int | None = None
+    address: str = ""
 
 
 @dataclass(frozen=True)

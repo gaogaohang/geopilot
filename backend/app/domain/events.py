@@ -1,4 +1,4 @@
-"""Structured D2-D4 commands. Natural-language extraction is deferred to D5."""
+"""Structured D2-D5 commands: dispatch simulation, order edits, and NL parsing."""
 from typing import Annotated, Literal
 from pydantic import Field
 from .models import Contract, Identifier, Location, Seconds, Skill
@@ -10,6 +10,8 @@ class EmergencyInsert(Contract):
     required_skills: frozenset[Skill] = Field(min_length=1)
     sla_seconds: Annotated[int, Field(strict=True, ge=1, le=14400)]
     service_seconds: Annotated[int, Field(strict=True, ge=1, le=14400)]
+    name: str = ""
+    address: str = ""
 
 
 class TeamUnavailable(Contract):
@@ -17,10 +19,19 @@ class TeamUnavailable(Contract):
     team_id: Identifier
 
 
+class OrderUpdate(Contract):
+    kind: Literal['ORDER_UPDATE']
+    order_id: Identifier
+    locked: bool = Field(strict=True)
+    locked_team_id: Identifier | None = None
+    latest_arrival: Seconds
+    service_seconds: Annotated[int, Field(strict=True, gt=0, le=14400)]
+
+
 class SimulationRequest(Contract):
     session_id: Identifier
     event_id: Identifier
-    event: Annotated[EmergencyInsert | TeamUnavailable, Field(discriminator='kind')]
+    event: Annotated[EmergencyInsert | TeamUnavailable | OrderUpdate, Field(discriminator='kind')]
     effective_time: Seconds
     spatial_mode: Literal['SIMULATED', 'AMAP_LIVE'] = 'SIMULATED'
     time_budget_seconds: float = Field(default=2, ge=0.01, le=5, allow_inf_nan=False)
@@ -38,3 +49,8 @@ class AdoptionRequest(Contract):
 
 class ResetRequest(Contract):
     session_id: Identifier
+
+
+class ParseEventRequest(Contract):
+    text: str = Field(min_length=2, max_length=600)
+    effective_time: Seconds = 600

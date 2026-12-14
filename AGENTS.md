@@ -56,21 +56,21 @@
 
 ## 5. 当前项目状态与入口（随阶段推进持续更新）
 
-- **当前阶段**：`P2 核心开发（D2–D4 已通过，进入 D5 自然语言/MCP + 交互体验升级）`（目标 12.21 前完成端到端 MVP，12.26 提交）
+- **当前阶段**：`P2 核心开发（D5 + 交互体验升级已通过实测与验收，进入最后一项 D6 高德千舆等时圈与最终联调）`（目标 12.21 前完成端到端 MVP，12.26 提交）
 - **已完成阶段**：
   - `P0`：有条件通过（规则、高德 Web API & MCP 15 工具、2 组 5 单 Spike 实测完成）。
   - `P1`：**已通过 AGY 审核与 Mac ARM64 本机复验**（`docs/P1_DESIGN.md` V1.2 + 30/30 测试 + 4 组 14/16 单 72 次压测，0 硬违规）。
   - `P2 D1`：**已通过 AGY 审核与本地浏览器实测**（高德 JS API 2.0 + `/_AMapService` 服务端安全代理 + Apple Liquid Glass V2 前端底座，**JS API 必关项已关闭**）。
   - `P2 D2–D4`：**已通过 AGY 代码审核与 Mac 本机复验**（高德 Web 共享限速适配器 + 正式 CP-SAT/快照/校验/贪心引擎含 3 项补丁 + `simulate`/`adopt`/`reset` API + V2 推演接入；后端 **84/84 PASS**、前端 **15/15 PASS** + build PASS，4×16 三策略总耗时 268ms 全部 `OPTIMAL`）。
+  - `P2 D5 + 交互体验升级`：**已完成全量测试、真实 LLM + 高德官方 MCP 3 组端到端联调与负责人浏览器验收**（广州真实感片区名与 `address`、去重模拟文案、地图点击拾点、工单 `ORDER_UPDATE` 在线编辑推演与班组一键不可用推演、OpenAI 兼容 LLM 严格 JSON 抽取 + 模型坐标硬阻断 + 高德 MCP 定位；后端 **89/89 PASS**、前端 **16/16 PASS** + build PASS）。
 - **前端视觉基线与文案约束（2026-12-14 负责人确认）**：
   - `frontend/src/styles/tokens.css`（清透银白光学玻璃 + GeoPilot 空间深钴蓝 `#1A66FF`）与 Apple Maps 单侧悬浮玻璃岛（`sidebar-island`）+ 75% 纯净地图 + 按需右侧详情卡布局由 AGY 兜底把关。
   - **合规标注去重原则**：界面仅在**右下角地图图例**保留一处持续可见的 `模拟业务数据 · 示意连线/真实道路`（外加底部证据表 provenance 与 API `data_mode: "SIMULATED"`），不得在每个班组名/工单名/顶部反复堆砌“模拟”字眼；采用真实感强、明确虚构的广州电力片区业务名与具体 `address`。
   - GPT 接入 D5–D6 业务数据与交互组件时，必须复用既有玻璃原子类（`.glass-island`、`.glass-card`、`.glass-pill`、`.glass-btn`）与 CSS 变量，严禁改回硬切三栏大墙、彩虹渐变或满屏黄色警告条；终极视觉与动效精修由 AGY 兜底。
 - **P2 剩余必关事项**：
-  1. **D5 + 体验升级包**：DeepSeek 严格 JSON 事件抽取（待 `.env` 补齐 `LLM_BASE_URL`）+ 高德 MCP 地理编码/POI 集成 + 广州片区名称/地址清理 + 地图点击拾点 + 工单/班组详情卡可编辑与一键联动。
-  2. **D6 关闭**：高德千舆 `isochrone` 扣费规则复核、单次异步实测与非阻塞按需按钮接入；同步在 Mac 浏览器实测 `AMAP_LIVE` 真实路网与高德控制台配额扣减。
+  1. **D6 关闭（最后一项 MVP 拼图）**：高德千舆 `isochrone` 扣费规则复核、单次异步实测与非阻塞按需按钮接入；同步记录一次完整的 `AMAP_LIVE` 真实路网与高德控制台配额扣减核对。
 - **当前核心文档与脚本**：
   - `docs/P1_DESIGN.md`（V1.2）：P2 实现的权威设计契约。
-  - `docs/P1_DELIVERY.md`、`docs/P2_D1_DELIVERY.md`、`docs/P2_D2_D4_DELIVERY.md`：阶段交付与复验记录。
+  - `docs/P1_DELIVERY.md`、`docs/P2_D1_DELIVERY.md`、`docs/P2_D2_D4_DELIVERY.md`、`docs/P2_D5_DELIVERY.md`：阶段交付与复验记录。
   - `backend/`、`frontend/`、`scenarios/`：正式应用代码与广州自建模拟场景。
 - **工作流交接要求**：GPT 每次完成任务后，输出变更文件清单、实际执行命令与脱敏测试输出、已验证/未验证假设与待决事项，交由 AGY 独立审查与本地复验；AGY 审核通过后统一回写阶段状态并提交推送 Git（GPT 本地自用 `agent.md` 交接文件不提交 Git）。严格区分已验证事实与待验证事项。

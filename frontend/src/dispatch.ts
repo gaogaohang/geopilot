@@ -1,4 +1,4 @@
-import type { Scenario, Stop, WorkOrder } from './types'
+import type { Location, Scenario, Skill, Stop, WorkOrder } from './types'
 
 export type SpatialMode = 'SIMULATED' | 'AMAP_LIVE'
 export interface Segment { team_id: string; from_node: string; to_node: string; spatial_mode: SpatialMode; frozen: boolean; points: [number, number][] }
@@ -25,6 +25,40 @@ export interface Adopted {
 export interface BoardRender {
   scenario: Scenario; segments?: Segment[]; frozen: string[]; changes: Change[]; mode: SpatialMode; failed: boolean
 }
+export interface LocationCandidate {
+  name: string; address: string; longitude: number; latitude: number; coordinate_system: 'GCJ-02'
+}
+export interface ParseEventResult {
+  status: 'READY_TO_CONFIRM' | 'NEEDS_CLARIFICATION'
+  event_kind: 'EMERGENCY_INSERT' | 'TEAM_UNAVAILABLE' | 'UNKNOWN'
+  summary: string
+  draft: {
+    kind: 'EMERGENCY_INSERT' | 'TEAM_UNAVAILABLE'
+    name?: string
+    address?: string
+    location?: Location | null
+    required_skills?: Skill[]
+    sla_minutes?: number | null
+    service_minutes?: number | null
+    team_id?: string | null
+    effective_time?: number
+  } | null
+  location_candidates: LocationCandidate[]
+  missing_fields: string[]
+  questions: string[]
+  provenance: {
+    llm_model: string
+    spatial_tool: 'AMAP_MCP' | 'NONE'
+    llm_fabricated_coords_blocked: boolean
+  }
+}
+export interface OrderUpdatePayload {
+  order_id: string
+  locked: boolean
+  locked_team_id: string | null
+  latest_arrival: number
+  service_seconds: number
+}
 
 export async function command<T>(scenarioId: string, action: string, body: unknown): Promise<T> {
   const controller = new AbortController()
@@ -40,7 +74,9 @@ export async function command<T>(scenarioId: string, action: string, body: unkno
       const code = error?.code
       const known = ['VERSION_CONFLICT', 'IDEMPOTENCY_CONFLICT', 'AMAP_QUOTA', 'AMAP_NOT_CONFIGURED',
         'AMAP_UNAVAILABLE', 'AMAP_REJECTED', 'AMAP_HTTP', 'AMAP_INVALID_RESPONSE', 'AMAP_MISSING_EDGE',
-        'AMAP_GEOMETRY', 'TIME_REWIND', 'TIME_OUTSIDE_SCENARIO', 'CANDIDATE_NOT_FEASIBLE', 'EVENT_ALREADY_ACTIVE']
+        'AMAP_GEOMETRY', 'TIME_REWIND', 'TIME_OUTSIDE_SCENARIO', 'CANDIDATE_NOT_FEASIBLE', 'EVENT_ALREADY_ACTIVE',
+        'LLM_NOT_CONFIGURED', 'LLM_UNAVAILABLE', 'LLM_INVALID_RESPONSE', 'MCP_NOT_CONFIGURED', 'MCP_UNAVAILABLE',
+        'ORDER_FROZEN', 'ORDER_NOT_FOUND', 'INVALID_ORDER_UPDATE']
       throw new Error(code && known.includes(code) ? `${code}：${error?.message ?? '操作未完成'}` : `操作失败（HTTP ${response.status}），请检查输入与后端。`)
     }
     return await response.json() as T

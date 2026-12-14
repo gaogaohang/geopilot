@@ -9,8 +9,19 @@ import raw from '../../scenarios/gz_power_4x14.json'
 
 const maps = vi.hoisted(() => {
   class Line { constructor(public options: Record<string, unknown>) {} }
-  class Marker { constructor(public options: Record<string, unknown>) {} on = vi.fn() }
-  class Map { add = vi.fn(); clearMap = vi.fn(); setFitView = vi.fn(); destroy = vi.fn(); panTo = vi.fn(); on(e: string, cb: () => void) { if (e === 'complete') queueMicrotask(cb) } }
+  class Marker {
+    events: Record<string, () => void> = {}
+    constructor(public options: Record<string, unknown>) {}
+    on(e: string, cb: () => void) { this.events[e] = cb }
+  }
+  class Map {
+    add = vi.fn(); clearMap = vi.fn(); setFitView = vi.fn(); destroy = vi.fn(); panTo = vi.fn()
+    events: Record<string, (ev?: unknown) => void> = {}
+    on(e: string, cb: (ev?: unknown) => void) {
+      this.events[e] = cb
+      if (e === 'complete') queueMicrotask(() => cb())
+    }
+  }
   return { Line, Marker, Map, load: vi.fn(), reset: vi.fn(), instances: [] as Map[] }
 })
 vi.mock('@amap/amap-jsapi-loader', () => ({ default: { load: maps.load, reset: maps.reset } }))
@@ -163,4 +174,79 @@ it('keeps the V2 single sidebar and routes dispatch preview into the compact tim
   expect(host.querySelector('.bottom-drawer')!.textContent).toContain('冻结前缀')
   expect(host.querySelector('.bottom-drawer')!.textContent).toContain('W8')
   expect(host.querySelectorAll('.inspector-float')).toHaveLength(0)
+})
+
+it('parses natural language via MCP candidates, supports map picking, and triggers inspector edits', async () => {
+  const calls = mockAPI((action, body) => {
+    if (action === 'parse-event') {
+      return new Response(JSON.stringify({
+        status: 'NEEDS_CLARIFICATION',
+        event_kind: 'EMERGENCY_INSERT',
+        summary: '识别为突发抢修：珠江新城东塔，已阻断模型坐标并由高德 MCP 定位',
+        missing_fields: ['required_skills'],
+        questions: ['请确认所需技能（HV / LV / METER）。'],
+        provenance: {
+          llm_model: 'deepseek-chat',
+          spatial_tool: 'AMAP_MCP',
+          llm_fabricated_coords_blocked: true,
+        },
+        location_candidates: [
+          { name: '周大福金融中心（东塔）', address: '广州市天河区珠江东路6号', longitude: 113.3282, latitude: 23.1191, source: 'AMAP_MCP:maps_text_search' },
+          { name: '东塔停车场入口', address: '广州市天河区花城大道东段', longitude: 113.3295, latitude: 23.1185, source: 'AMAP_MCP:maps_text_search' },
+        ],
+        draft: {
+          kind: 'EMERGENCY_INSERT',
+          name: '东塔配电室抢修',
+          address: '广州市天河区珠江东路6号',
+          required_skills: ['HV'],
+          sla_minutes: 45,
+          service_minutes: 30,
+          location: { longitude: 113.3282, latitude: 23.1191, coordinate_system: 'GCJ-02' },
+        },
+      }))
+    }
+    return new Response(JSON.stringify(action === 'simulate' ? { ...bundle(), event_id: body.event_id } : adopted(2)))
+  })
+  mount(App, {}); await settle()
+
+  // 1. Click a team in schedule -> quick action "设为临时不可用并推演"
+  host.querySelector<HTMLButtonElement>('.team-row')!.click(); await settle()
+  expect(host.querySelector('.inspector-float')?.textContent).toContain('天河一班')
+  button('设为临时不可用并推演').click(); await settle()
+  expect(calls[0]!.action).toBe('simulate')
+  expect(calls[0]!.body.event).toEqual({ kind: 'TEAM_UNAVAILABLE', team_id: 'T1' })
+
+  // 2. Natural language parse -> select 2nd MCP candidate -> verify form backfill
+  const ta = host.querySelector<HTMLTextAreaElement>('textarea')!
+  ta.value = '珠江新城东塔附近突然跳闸，45分钟内抢修'
+  ta.dispatchEvent(new Event('input'))
+  await settle()
+  button('AI 解析事件').click(); await settle()
+  expect(calls[1]!.action).toBe('parse-event')
+  expect(host.textContent).toContain('已阻断模型坐标，仅采信高德 MCP 空间定位')
+  const candidateBtns = host.querySelectorAll<HTMLButtonElement>('.place-option')
+  expect(candidateBtns).toHaveLength(2)
+  candidateBtns[1]!.click(); await settle()
+  expect((host.querySelector('[aria-label="故障地点说明"]') as HTMLInputElement).value).toBe('广州市天河区花城大道东段')
+
+  // 3. Map click-to-pick mode
+  button('地图选点').click(); await settle()
+  expect(host.textContent).toContain('地图选点模式')
+  maps.instances[0]!.events.click!({ lnglat: { lng: 113.3412, lat: 23.1245 } })
+  await settle()
+  expect((host.querySelector('[aria-label="紧急点经度"]') as HTMLInputElement).value).toBe('113.3412')
+  expect((host.querySelector('[aria-label="紧急点纬度"]') as HTMLInputElement).value).toBe('23.1245')
+
+  // 4. Select pending order W8 -> inline edit -> ORDER_UPDATE simulate
+  button('原排程').click(); await settle()
+  const w8Btn = [...host.querySelectorAll<HTMLButtonElement>('.order-row')].find(b => b.textContent?.includes('W8'))!
+  w8Btn.click(); await settle()
+  expect(host.querySelector('.inspector-float')?.textContent).toContain('工单详情')
+  const durInput = host.querySelector<HTMLInputElement>('[aria-label="编辑服务时长分钟"]')!
+  durInput.value = '35'
+  durInput.dispatchEvent(new Event('input'))
+  await settle()
+  button('按修改重排推演').click(); await settle()
+  expect(calls[2]!.action).toBe('simulate')
+  expect(calls[2]!.body.event).toMatchObject({ kind: 'ORDER_UPDATE', order_id: 'W8', service_seconds: 2100 })
 })

@@ -1,11 +1,11 @@
 export type Skill = 'HV' | 'LV' | 'METER'
 export interface Location { longitude: number; latitude: number; coordinate_system: 'GCJ-02' }
 export interface Team {
-  id: string; name: string; skills: Skill[]; start_node: string; location: Location
+  id: string; name: string; address?: string; skills: Skill[]; start_node: string; location: Location
   available_from: number; available_to: number; current_task_id: string | null; color: string
 }
 export interface WorkOrder {
-  id: string; name: string; node: string; location: Location; required_skills: Skill[]
+  id: string; name: string; address?: string; node: string; location: Location; required_skills: Skill[]
   priority: 'NORMAL' | 'EMERGENCY'; service_seconds: number; earliest_start: number
   latest_arrival: number; status: 'PENDING' | 'COMPLETED' | 'IN_PROGRESS'
   locked: boolean; locked_team_id: string | null

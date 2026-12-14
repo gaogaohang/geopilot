@@ -118,11 +118,13 @@ describe('D1 map and workbench', () => {
     await settle()
     expect(host.textContent).toContain('4 班组 /16 工单')
     const overlays = maps.instances[0]!.add.mock.calls[0]![0] as unknown[]
-    const locked = overlays.find(o => o instanceof maps.FakeMarker && o.options.title === 'W5 模拟作业点05 · 锁定') as InstanceType<typeof maps.FakeMarker>
+    const locked = overlays.find(o => o instanceof maps.FakeMarker && o.options.title === 'W5 天河北高压箱变检修 · 锁定') as InstanceType<typeof maps.FakeMarker>
     locked.events.click!()
     await settle()
     expect(host.querySelector('.detail-card')?.textContent).toContain('锁定 T1')
-    expect(host.querySelector('textarea')?.disabled).toBe(true)
+    expect(host.querySelector('.detail-card')?.textContent).toContain('天河区')
+    expect(host.querySelector('textarea')?.disabled).toBe(false)
+    expect([...host.querySelectorAll('button')].find(b => b.textContent?.includes('等时圈'))?.disabled).toBe(true)
     const select = host.querySelector('select')!
     select.value = backup.id
     select.dispatchEvent(new Event('change'))

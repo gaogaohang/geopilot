@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Request
-from app.domain.events import AdoptionRequest, ResetRequest, SimulationRequest
+from fastapi import APIRouter, HTTPException, Request
+from app.domain.events import AdoptionRequest, ParseEventRequest, ResetRequest, SimulationRequest
 
 router = APIRouter(prefix='/api/scenarios')
 
@@ -17,3 +17,11 @@ async def adopt(scenario_id: str, command: AdoptionRequest, request: Request):
 @router.post('/{scenario_id}/reset')
 async def reset(scenario_id: str, command: ResetRequest, request: Request):
     return await request.app.state.dispatch.reset(scenario_id, command.session_id)
+
+
+@router.post('/{scenario_id}/parse-event')
+async def parse_event(scenario_id: str, payload: ParseEventRequest, request: Request):
+    scenario = request.app.state.catalog.get(scenario_id)
+    if scenario is None:
+        raise HTTPException(404, 'SCENARIO_NOT_FOUND')
+    return await request.app.state.parser.parse(scenario, payload)

@@ -22,6 +22,7 @@ class Location(Contract):
 class TechnicianTeam(Contract):
     id: Identifier
     name: str = Field(min_length=1)
+    address: str = ""
     skills: frozenset[Skill] = Field(min_length=1)
     start_node: Identifier
     location: Location
@@ -40,6 +41,7 @@ class TechnicianTeam(Contract):
 class WorkOrder(Contract):
     id: Identifier
     name: str = Field(min_length=1)
+    address: str = ""
     node: Identifier
     location: Location
     required_skills: frozenset[Skill] = Field(min_length=1)

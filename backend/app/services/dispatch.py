@@ -10,7 +10,7 @@ import time
 from dataclasses import asdict, dataclass, field, replace
 from uuid import uuid4
 
-from app.domain.events import AdoptionRequest, EmergencyInsert, SimulationRequest
+from app.domain.events import AdoptionRequest, EmergencyInsert, OrderUpdate, SimulationRequest
 from app.optimizer.engine import (CandidatePlan, RouteStop, STRATEGIES, TechnicianTeam, WorkOrder,
                                   independent_validate_and_evaluate, solve_with_cpsat)
 from app.optimizer.snapshot import (freeze_snapshot, simulated_execution_states, validate_composed_plan)
@@ -68,9 +68,9 @@ class DispatchService:
         scenario = self.catalog.get(scenario_id)
         if scenario is None:
             raise DispatchError(404, 'SCENARIO_NOT_FOUND', '场景不存在。')
-        teams = [TechnicianTeam(t.id, t.name, t.skills, t.start_node, t.available_from, t.available_to) for t in scenario.teams]
+        teams = [TechnicianTeam(t.id, t.name, t.skills, t.start_node, t.available_from, t.available_to, t.address) for t in scenario.teams]
         orders = [WorkOrder(o.id, o.name, o.node, o.required_skills, o.priority, o.service_seconds,
-                            o.earliest_start, o.latest_arrival, o.status, o.locked, o.locked_team_id, o.created_at) for o in scenario.orders]
+                            o.earliest_start, o.latest_arrival, o.status, o.locked, o.locked_team_id, o.created_at, o.address) for o in scenario.orders]
         nodes = {t.start_node: (t.location.longitude, t.location.latitude) for t in scenario.teams}
         nodes.update({o.node: (o.location.longitude, o.location.latitude) for o in scenario.orders})
         costs = {(a, b): sec for a, row in scenario.simulated_travel_seconds.items() for b, sec in row.items()}
@@ -153,19 +153,69 @@ class DispatchService:
         for o in state.orders:
             if o.id not in {x['id'] for x in order_view}:
                 order_view.append(self._order_view(o, nodes[o.node]))
+        snapshot_orders = list(snapshot.orders)
+        full_orders = list(state.orders)
         if isinstance(command.event, EmergencyInsert):
             event = command.event
             oid = 'E_' + hashlib.sha256(command.event_id.encode()).hexdigest()[:16]
             node = oid + '_NODE'
             if oid in {o.id for o in state.orders}:
                 raise DispatchError(409, 'EVENT_ALREADY_ACTIVE', '事件已在当前排程中，请使用新事件 ID。')
-            order = WorkOrder(oid, '自建模拟紧急工单', node, event.required_skills, 'EMERGENCY', event.service_seconds,
-                command.effective_time, command.effective_time + event.sla_seconds, created_at=command.effective_time)
+            order = WorkOrder(
+                oid,
+                event.name.strip() or '突发抢修工单',
+                node,
+                event.required_skills,
+                'EMERGENCY',
+                event.service_seconds,
+                command.effective_time,
+                command.effective_time + event.sla_seconds,
+                created_at=command.effective_time,
+                address=event.address.strip() or '广州突发抢修现场',
+            )
             if order.latest_arrival > 604800:
                 raise DispatchError(422, 'TIME_RANGE', 'SLA 超出支持的时间范围。')
             additional = [order]
             nodes[node] = event.location.longitude, event.location.latitude
             order_view.append(self._order_view(order, nodes[node]))
+        elif isinstance(command.event, OrderUpdate):
+            event = command.event
+            idx = next((i for i, o in enumerate(snapshot_orders) if o.id == event.order_id), None)
+            if idx is None:
+                raise DispatchError(404, 'ORDER_NOT_FOUND', '目标工单不存在。')
+            target = snapshot_orders[idx]
+            if target.status != 'PENDING':
+                raise DispatchError(422, 'ORDER_FROZEN', '已完成或执行中的冻结工单不可修改。')
+            if event.latest_arrival < target.earliest_start:
+                raise DispatchError(422, 'INVALID_ORDER_UPDATE', '最晚到达时刻不得早于最早开工时刻。')
+            team_ids = {t.id for t in state.teams}
+            if event.locked != (event.locked_team_id is not None) or (event.locked and event.locked_team_id not in team_ids):
+                raise DispatchError(422, 'INVALID_ORDER_UPDATE', '锁定预约必须指定有效班组，解锁时不得绑定班组。')
+            updated_pending = replace(
+                target,
+                locked=event.locked,
+                locked_team_id=event.locked_team_id,
+                latest_arrival=event.latest_arrival,
+                service_seconds=event.service_seconds,
+            )
+            snapshot_orders[idx] = updated_pending
+            snapshot = replace(snapshot, orders=snapshot_orders)
+            full_orders = [
+                replace(
+                    o,
+                    locked=event.locked,
+                    locked_team_id=event.locked_team_id,
+                    latest_arrival=event.latest_arrival,
+                    service_seconds=event.service_seconds,
+                ) if o.id == event.order_id else o
+                for o in full_orders
+            ]
+            for ov in order_view:
+                if ov['id'] == event.order_id:
+                    ov['locked'] = event.locked
+                    ov['locked_team_id'] = event.locked_team_id
+                    ov['latest_arrival'] = event.latest_arrival
+                    ov['service_seconds'] = event.service_seconds
         pending = [o.node for o in snapshot.orders if o.status == 'PENDING']
         old_nodes = list(dict.fromkeys([t.start_node for t in teams] + pending))
         if command.spatial_mode == 'SIMULATED':
@@ -247,7 +297,7 @@ class DispatchService:
                     'baseline': {'source': 'DIRECT_FROZEN_ORIGINAL_NOT_RESOLVED',
                                  'routes': {tid: [asdict(s) for s in state.plan.routes[tid] if s.work_order_id in snapshot.baseline_stops] for tid in state.plan.routes}}}
         return {'response': response, 'candidates': internals, 'snapshot': snapshot, 'teams': teams,
-                'additional': additional, 'orders': state.orders + additional, 'order_view': order_view,
+                'additional': additional, 'orders': full_orders + additional, 'order_view': order_view,
                 'nodes': nodes, 'spatial': spatial, 'unavailable': unavailable, 'command': command}
 
     @staticmethod

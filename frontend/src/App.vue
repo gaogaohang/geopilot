@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MapPanel from './components/MapPanel.vue'
 import DispatchPanel from './components/DispatchPanel.vue'
-import type { BoardRender, Change, Segment, SpatialMode } from './dispatch'
+import type { BoardRender, Change, OrderUpdatePayload, Segment, SpatialMode } from './dispatch'
 import { formatTime, getScenario, listScenarios, safeError } from './api'
-import type { Scenario, ScenarioSummary, Selection, WorkOrder } from './types'
+import type { Location, Scenario, ScenarioSummary, Selection, WorkOrder } from './types'
 
 const summaries = ref<ScenarioSummary[]>([])
 const scenario = ref<Scenario | null>(null)
@@ -20,6 +20,19 @@ const spatialMode = ref<SpatialMode>('SIMULATED')
 const frozenIds = ref<string[]>([])
 const changes = ref<Change[]>([])
 const previewFailed = ref(false)
+const pickingMode = ref(false)
+const pickedPoint = ref<Location | null>(null)
+const dispatchRef = ref<{
+  setPickedLocation: (loc: Location) => void
+  triggerTeamUnavailable: (tid: string) => Promise<void>
+  triggerOrderUpdate: (payload: OrderUpdatePayload) => Promise<void>
+} | null>(null)
+
+// Editable inspector state for selected order
+const editLocked = ref(false)
+const editTeamId = ref('T1')
+const editLatestMin = ref(150)
+const editServiceMin = ref(20)
 
 function renderDispatch(view: BoardRender) {
   scenario.value = view.scenario
@@ -28,6 +41,7 @@ function renderDispatch(view: BoardRender) {
   frozenIds.value = view.frozen
   changes.value = view.changes
   previewFailed.value = view.failed
+  pickingMode.value = false
   selection.value = null
 }
 
@@ -50,10 +64,28 @@ const selectedTeam = computed(() => (
     ? scenario.value?.teams.find(t => t.id === selection.value?.id) ?? null
     : null
 ))
+const selectedOrderEditable = computed(() => (
+  Boolean(selectedOrder.value)
+  && selectedOrder.value!.status === 'PENDING'
+  && !frozenIds.value.includes(selectedOrder.value!.id)
+  && selectedOrder.value!.priority === 'NORMAL'
+))
+
 const stops = computed(() => Object.values(scenario.value?.initial_schedule.team_routes ?? {}).flat())
 const assignedTeam = (orderId: string) => stops.value.find(stop => stop.work_order_id === orderId)?.assigned_team_id ?? '未分配'
 const getOrder = (id: string) => orderById.value.get(id)
 const clockLabel = computed(() => now.value.toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false }))
+
+watch(selectedOrder, order => {
+  if (!order) return
+  editLocked.value = order.locked
+  editTeamId.value = order.locked_team_id || assignedTeam(order.id)
+  if (!scenario.value?.teams.some(t => t.id === editTeamId.value)) {
+    editTeamId.value = scenario.value?.teams[0]?.id ?? 'T1'
+  }
+  editLatestMin.value = Math.round(order.latest_arrival / 60)
+  editServiceMin.value = Math.round(order.service_seconds / 60)
+})
 
 async function changeScenario() {
   const sequence = ++requestNumber
@@ -63,7 +95,13 @@ async function changeScenario() {
     const loaded = await getScenario(scenarioId.value)
     if (sequence !== requestNumber) return
     scenario.value = loaded
-    segments.value = undefined; spatialMode.value = 'SIMULATED'; frozenIds.value = []; changes.value = []; previewFailed.value = false
+    segments.value = undefined
+    spatialMode.value = 'SIMULATED'
+    frozenIds.value = []
+    changes.value = []
+    previewFailed.value = false
+    pickingMode.value = false
+    pickedPoint.value = null
     selection.value = null
   } catch (err) {
     if (sequence === requestNumber) {
@@ -93,13 +131,50 @@ function handleSelect(next: Selection) {
   selection.value = next
 }
 
+function handleMapPick(loc: Location) {
+  pickingMode.value = false
+  pickedPoint.value = loc
+  activeTab.value = 'dispatch'
+  sidebarOpen.value = true
+  dispatchRef.value?.setPickedLocation(loc)
+}
+
+async function applyOrderEdit() {
+  if (!selectedOrder.value || !selectedOrderEditable.value) return
+  const latestSec = Math.max(selectedOrder.value.earliest_start, Math.round(editLatestMin.value * 60))
+  const serviceSec = Math.max(60, Math.round(editServiceMin.value * 60))
+  activeTab.value = 'dispatch'
+  sidebarOpen.value = true
+  await dispatchRef.value?.triggerOrderUpdate({
+    order_id: selectedOrder.value.id,
+    locked: editLocked.value,
+    locked_team_id: editLocked.value ? editTeamId.value : null,
+    latest_arrival: latestSec,
+    service_seconds: serviceSec,
+  })
+}
+
+async function markTeamUnavailableFromInspector() {
+  if (!selectedTeam.value) return
+  const tid = selectedTeam.value.id
+  activeTab.value = 'dispatch'
+  sidebarOpen.value = true
+  await dispatchRef.value?.triggerTeamUnavailable(tid)
+}
+
+function onKeyDown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && pickingMode.value) pickingMode.value = false
+}
+
 onMounted(() => {
   void initialize()
   clock = setInterval(() => { now.value = new Date() }, 1000)
+  window.addEventListener('keydown', onKeyDown)
 })
 onBeforeUnmount(() => {
   requestNumber++
   clearInterval(clock)
+  window.removeEventListener('keydown', onKeyDown)
 })
 </script>
 
@@ -107,7 +182,17 @@ onBeforeUnmount(() => {
   <div class="workbench">
     <!-- 100% Full-Bleed Map Canvas -->
     <div v-if="scenario" class="map-stage">
-      <MapPanel :scenario="scenario" :selection="selection" :segments="segments" :spatial-mode="spatialMode" :failed="previewFailed" @select="handleSelect" />
+      <MapPanel
+        :scenario="scenario"
+        :selection="selection"
+        :segments="segments"
+        :spatial-mode="spatialMode"
+        :failed="previewFailed"
+        :picking-mode="pickingMode"
+        :picked-point="pickedPoint"
+        @select="handleSelect"
+        @pick="handleMapPick"
+      />
     </div>
     <section v-else-if="!loading" class="empty-screen">
       <div class="empty-card glass-island">
@@ -225,7 +310,7 @@ onBeforeUnmount(() => {
           :class="{ active: activeTab === 'dispatch' }"
           @click="activeTab = 'dispatch'"
         >
-          突发推演
+          <span class="tab-label">突发推演<i v-if="activeTab !== 'dispatch'" class="tab-dot" aria-hidden="true"></i></span>
         </button>
       </div>
 
@@ -277,22 +362,31 @@ onBeforeUnmount(() => {
 
           <div class="sidebar-footnote tabular">
             <span>显式未分配：{{ scenario.initial_schedule.unassigned_order_ids.join('、') || '无' }}</span>
-            <span>{{ scenario.base_date }} · 模拟业务数据</span>
+            <span>{{ scenario.base_date }}</span>
           </div>
         </div>
 
-        <!-- Business flow stays inside the original single glass island. -->
-        <DispatchPanel v-show="activeTab === 'dispatch'" :key="scenario.id" :scenario="scenario" @render="renderDispatch" />
+        <!-- Tab 2: Dispatch + AI Parsing + 3 Strategies -->
+        <DispatchPanel
+          v-show="activeTab === 'dispatch'"
+          ref="dispatchRef"
+          :key="scenario.id"
+          :scenario="scenario"
+          :picking-mode="pickingMode"
+          @render="renderDispatch"
+          @toggle-pick="pickingMode = !pickingMode"
+          @preview-point="pickedPoint = $event"
+        />
       </div>
     </aside>
 
-    <!-- Top-Right Quiet Floating Telemetry Capsule -->
+    <!-- Top-Right Quiet Floating Telemetry Capsule (no redundant "模拟" text) -->
     <div class="top-right-capsule glass-pill">
       <span class="capsule-clock tabular">{{ clockLabel }}</span>
       <span class="capsule-sep" aria-hidden="true"></span>
       <span class="capsule-tz">Asia/Shanghai</span>
       <span class="capsule-sep" aria-hidden="true"></span>
-      <span class="capsule-mode">模拟业务 · {{ spatialMode === 'AMAP_LIVE' ? '真实路网' : '示意连线' }}</span>
+      <span class="capsule-mode">{{ spatialMode === 'AMAP_LIVE' ? '真实路网' : '示意连线' }}</span>
     </div>
 
     <!-- Floating Error / Loading Toast -->
@@ -304,7 +398,7 @@ onBeforeUnmount(() => {
       正在加载场景…
     </div>
 
-    <!-- On-Demand Floating Right Inspector Card (ONLY shown when a team/order is selected!) -->
+    <!-- On-Demand Floating Right Inspector Card (Concrete Address + Editable Controls!) -->
     <section
       v-if="scenario && (selectedOrder || selectedTeam)"
       :key="selectedOrder ? `order-${selectedOrder.id}` : `team-${selectedTeam!.id}`"
@@ -313,8 +407,11 @@ onBeforeUnmount(() => {
     >
       <div class="inspector-head">
         <div>
-          <span class="inspector-eyebrow">{{ selectedOrder ? '工单详情 · GCJ-02' : '班组起点 · GCJ-02' }}</span>
+          <span class="inspector-eyebrow">{{ selectedOrder ? '工单详情 · GCJ-02' : '运维班组 · GCJ-02' }}</span>
           <h3>{{ selectedOrder ? `${selectedOrder.id} · ${selectedOrder.name}` : `${selectedTeam!.name} · ${selectedTeam!.id}` }}</h3>
+          <p v-if="(selectedOrder?.address || selectedTeam?.address)" class="inspector-address">
+            {{ selectedOrder ? selectedOrder.address : selectedTeam!.address }}
+          </p>
         </div>
         <button
           type="button"
@@ -328,56 +425,110 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <dl v-if="selectedOrder" class="inspector-grid tabular">
-        <dt>原排程班组</dt>
-        <dd>{{ assignedTeam(selectedOrder.id) }}</dd>
-        <dt>技能要求</dt>
-        <dd>{{ selectedOrder.required_skills.join(' / ') }}</dd>
-        <dt>预约约束</dt>
-        <dd :class="{ 'dd-lock': selectedOrder.locked }">
-          {{ selectedOrder.locked ? `锁定 ${selectedOrder.locked_team_id} · 硬到达上限` : '普通工单 · 可调整' }}
-        </dd>
-        <dt>最早开工</dt>
-        <dd>{{ formatTime(selectedOrder.earliest_start) }}</dd>
-        <dt>最晚到达</dt>
-        <dd>{{ formatTime(selectedOrder.latest_arrival) }}</dd>
-        <dt>服务时长</dt>
-        <dd>{{ selectedOrder.service_seconds / 60 }} 分钟</dd>
-        <dt>模拟坐标</dt>
-        <dd>{{ selectedOrder.location.longitude }}, {{ selectedOrder.location.latitude }}</dd>
-      </dl>
+      <template v-if="selectedOrder">
+        <dl class="inspector-grid tabular">
+          <dt>排程班组</dt>
+          <dd>{{ assignedTeam(selectedOrder.id) }}</dd>
+          <dt>技能要求</dt>
+          <dd>{{ selectedOrder.required_skills.join(' / ') }}</dd>
+          <dt>预约约束</dt>
+          <dd :class="{ 'dd-lock': selectedOrder.locked }">
+            {{ selectedOrder.locked ? `锁定 ${selectedOrder.locked_team_id} · 硬到达上限` : '普通工单 · 可调整' }}
+          </dd>
+          <dt>最早开工</dt>
+          <dd>{{ formatTime(selectedOrder.earliest_start) }}</dd>
+          <dt>最晚到达</dt>
+          <dd>{{ formatTime(selectedOrder.latest_arrival) }}</dd>
+          <dt>服务时长</dt>
+          <dd>{{ selectedOrder.service_seconds / 60 }} 分钟</dd>
+          <dt>地理坐标</dt>
+          <dd>{{ selectedOrder.location.longitude }}, {{ selectedOrder.location.latitude }}</dd>
+        </dl>
 
-      <dl v-else-if="selectedTeam" class="inspector-grid tabular">
-        <dt>班组标识</dt>
-        <dd class="dd-team">
-          <i class="team-dot-inline" :style="{ background: selectedTeam.color }"></i>{{ selectedTeam.id }}
-        </dd>
-        <dt>班组技能</dt>
-        <dd>{{ selectedTeam.skills.join(' / ') }}</dd>
-        <dt>可用时段</dt>
-        <dd>{{ formatTime(selectedTeam.available_from) }}–{{ formatTime(selectedTeam.available_to) }}</dd>
-        <dt>模拟起点</dt>
-        <dd>{{ selectedTeam.location.longitude }}, {{ selectedTeam.location.latitude }}</dd>
-      </dl>
+        <div v-if="selectedOrderEditable" class="inspector-edit">
+          <div class="edit-title">参数调整与重排</div>
+          <label class="edit-check">
+            <input v-model="editLocked" type="checkbox" aria-label="锁定预约开关" />
+            <span>锁定预约（不换组、硬到场上限）</span>
+          </label>
+          <label v-if="editLocked" class="edit-field">
+            <span>绑定班组</span>
+            <select v-model="editTeamId" aria-label="绑定班组">
+              <option v-for="team in scenario.teams" :key="team.id" :value="team.id">
+                {{ team.id }} · {{ team.name }}
+              </option>
+            </select>
+          </label>
+          <div class="edit-pair">
+            <label class="edit-field">
+              <span>最晚到达（08:00起分）</span>
+              <input
+                v-model.number="editLatestMin"
+                aria-label="编辑最晚到达分钟"
+                type="number"
+                :min="Math.ceil(selectedOrder.earliest_start / 60)"
+                max="600"
+              />
+            </label>
+            <label class="edit-field">
+              <span>服务时长（分）</span>
+              <input
+                v-model.number="editServiceMin"
+                aria-label="编辑服务时长分钟"
+                type="number"
+                min="5"
+                max="180"
+              />
+            </label>
+          </div>
+          <button type="button" class="glass-btn glass-btn-primary glass-btn-block" @click="applyOrderEdit">
+            按修改重排推演
+          </button>
+        </div>
+        <p v-else class="inspector-readonly">当前工单已进入冻结或紧急态，不可直接改写参数。</p>
+      </template>
+
+      <template v-else-if="selectedTeam">
+        <dl class="inspector-grid tabular">
+          <dt>班组编号</dt>
+          <dd class="dd-team">
+            <i class="team-dot-inline" :style="{ background: selectedTeam.color }"></i>{{ selectedTeam.id }}
+          </dd>
+          <dt>班组技能</dt>
+          <dd>{{ selectedTeam.skills.join(' / ') }}</dd>
+          <dt>可用时段</dt>
+          <dd>{{ formatTime(selectedTeam.available_from) }}–{{ formatTime(selectedTeam.available_to) }}</dd>
+          <dt>驻点坐标</dt>
+          <dd>{{ selectedTeam.location.longitude }}, {{ selectedTeam.location.latitude }}</dd>
+        </dl>
+        <div class="inspector-edit">
+          <button
+            type="button"
+            class="glass-btn glass-btn-primary glass-btn-block"
+            @click="markTeamUnavailableFromInspector"
+          >
+            设为临时不可用并推演
+          </button>
+        </div>
+      </template>
     </section>
 
-    <!-- Compact Floating Bottom-Right Evidence Sheet (Never spans full width!) -->
+    <!-- Compact Floating Bottom-Right Evidence Sheet -->
     <details v-if="scenario" class="bottom-drawer glass-island">
       <summary>
-        <span class="drawer-title">{{ segments ? '候选 / 采用排程时间轴' : '原排程时间轴' }}</span>
+        <span class="drawer-title">排程时间轴</span>
         <span class="drawer-meta tabular">{{ scenario.orders.length }} 单 · 证据</span>
         <svg class="drawer-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M4.5 9.5L8 6L11.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </summary>
       <div class="drawer-content">
-        <p class="drawer-desc">{{ previewFailed ? '当前候选无可行路线，不展示虚构排程。' : scenario.description }}</p>
-        <p v-if="frozenIds.length" class="drawer-desc">冻结前缀：{{ frozenIds.join('、') }}</p>
-        <ul v-if="changes.length" class="drawer-changes">
-          <li v-for="change in changes" :key="change.order_id">{{ change.order_id }}：{{ change.old_team }} → {{ change.new_team ?? '未分配' }} · {{ change.old_arrival }} → {{ change.new_arrival ?? '无' }}（{{ change.delta_min ?? '—' }} 分钟）</li>
-        </ul>
+        <p class="drawer-desc">{{ scenario.description }}</p>
+        <p v-if="frozenIds.length || changes.length" class="drawer-desc tabular">
+          冻结前缀：{{ frozenIds.join('、') || '无' }}；变动工单：{{ changes.map(c => c.change === 'UNASSIGNED' ? `${c.order_id} 未分配` : `${c.order_id} ${c.old_team}→${c.new_team} (${c.delta_min ?? 0}分)`).join('；') || '无' }}
+        </p>
         <p class="drawer-provenance tabular">
-          {{ scenario.initial_schedule.id }} · 原始场景 {{ scenario.data_mode }} / {{ scenario.geometry_mode }} · {{ scenario.spatial_source }}{{ segments ? '；当前路线逐段来源见下表' : '' }}
+          {{ scenario.initial_schedule.id }} · {{ scenario.data_mode }} / {{ scenario.geometry_mode }} · 来源：{{ scenario.spatial_source }}{{ segments ? '；当前路线逐段来源见下表' : '' }}
         </p>
         <div class="table-scroll">
           <table class="tabular">
@@ -398,7 +549,7 @@ onBeforeUnmount(() => {
                 <td>{{ formatTime(stop.arrival_time) }}</td>
                 <td>{{ formatTime(stop.service_start) }}</td>
                 <td>{{ formatTime(stop.departure_time) }}</td>
-                <td>{{ frozenIds.includes(stop.work_order_id) ? '冻结承诺 · ' : '' }}{{ stop.spatial_source === 'AMAP_LIVE' ? '真实路网' : '模拟成本' }}{{ stop.travel_start_time !== undefined && stop.travel_start_time !== null ? ` · 出发 ${formatTime(stop.travel_start_time)}` : '' }}</td>
+                <td>{{ frozenIds.includes(stop.work_order_id) ? '冻结承诺 · ' : '' }}{{ stop.spatial_source === 'AMAP_LIVE' ? '真实路网' : '合成耗时' }}{{ stop.travel_start_time !== undefined && stop.travel_start_time !== null ? ` · 出发 ${formatTime(stop.travel_start_time)}` : '' }}</td>
               </tr>
             </tbody>
           </table>
