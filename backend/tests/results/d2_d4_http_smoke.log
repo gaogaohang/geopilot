@@ -1,0 +1,15 @@
+GET / -> 200
+GET /api/health -> 200
+GET /api/scenarios -> 200
+GET /api/scenarios/gz_power_4x16 -> 200
+POST /api/scenarios/gz_power_4x16/simulate -> 200
+POST /api/scenarios/gz_power_4x16/simulate -> 200
+POST /api/scenarios/gz_power_4x16/adopt -> 200
+POST /api/scenarios/gz_power_4x16/adopt -> 200
+POST /api/scenarios/gz_power_4x16/adopt -> 409
+POST /api/scenarios/gz_power_4x16/simulate -> 200
+POST /api/scenarios/gz_power_4x16/adopt -> 200
+POST /api/scenarios/gz_power_4x16/simulate -> 200
+POST /api/scenarios/gz_power_4x16/reset -> 200
+GET /api/scenarios/gz_power_4x16 -> 200
+PASS: three strategies validated; simulate/adopt retries idempotent; stale CAS blocked; two adoptions + third direct freeze; locked conflict truthful; reset v4; fixture unchanged.

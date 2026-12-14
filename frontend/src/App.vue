@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import MapPanel from './components/MapPanel.vue'
+import DispatchPanel from './components/DispatchPanel.vue'
+import type { BoardRender, Change, Segment, SpatialMode } from './dispatch'
 import { formatTime, getScenario, listScenarios, safeError } from './api'
 import type { Scenario, ScenarioSummary, Selection, WorkOrder } from './types'
 
@@ -13,6 +15,21 @@ const error = ref('')
 const now = ref(new Date())
 const sidebarOpen = ref(true)
 const activeTab = ref<'schedule' | 'dispatch'>('schedule')
+const segments = ref<Segment[] | undefined>()
+const spatialMode = ref<SpatialMode>('SIMULATED')
+const frozenIds = ref<string[]>([])
+const changes = ref<Change[]>([])
+const previewFailed = ref(false)
+
+function renderDispatch(view: BoardRender) {
+  scenario.value = view.scenario
+  segments.value = view.segments
+  spatialMode.value = view.mode
+  frozenIds.value = view.frozen
+  changes.value = view.changes
+  previewFailed.value = view.failed
+  selection.value = null
+}
 
 let clock: ReturnType<typeof setInterval> | undefined
 let requestNumber = 0
@@ -46,6 +63,7 @@ async function changeScenario() {
     const loaded = await getScenario(scenarioId.value)
     if (sequence !== requestNumber) return
     scenario.value = loaded
+    segments.value = undefined; spatialMode.value = 'SIMULATED'; frozenIds.value = []; changes.value = []; previewFailed.value = false
     selection.value = null
   } catch (err) {
     if (sequence === requestNumber) {
@@ -89,7 +107,7 @@ onBeforeUnmount(() => {
   <div class="workbench">
     <!-- 100% Full-Bleed Map Canvas -->
     <div v-if="scenario" class="map-stage">
-      <MapPanel :scenario="scenario" :selection="selection" @select="handleSelect" />
+      <MapPanel :scenario="scenario" :selection="selection" :segments="segments" :spatial-mode="spatialMode" :failed="previewFailed" @select="handleSelect" />
     </div>
     <section v-else-if="!loading" class="empty-screen">
       <div class="empty-card glass-island">
@@ -263,44 +281,8 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- Tab 2: Dispatch / Strategies / Qianyu (kept mounted via v-show for clean state & test parity) -->
-        <div v-show="activeTab === 'dispatch'" class="tab-pane dispatch-pane">
-          <section class="dispatch-block">
-            <div class="block-head">
-              <h3>突发事件输入</h3>
-              <span class="stage-tag">D4–D6</span>
-            </div>
-            <p>自然语言解析 → 结构化确认 → 多策略动态重排。确认前绝不改写原排程。</p>
-            <textarea
-              disabled
-              aria-label="事件输入（待接入）"
-              placeholder="例如：珠江新城某小区配电房突发跳闸，40 分钟内必须到场，需高压技能…"
-            ></textarea>
-            <button type="button" class="glass-btn glass-btn-block" disabled>确认事件并推演 · 待接入</button>
-          </section>
-
-          <section class="dispatch-block">
-            <div class="block-head">
-              <h3>三策略对比</h3>
-              <span class="stage-tag">待接入</span>
-            </div>
-            <div class="strategy-chips" role="presentation">
-              <span>响应优先</span>
-              <span>稳定优先</span>
-              <span>成本优先</span>
-            </div>
-            <p>尚未求解，不展示虚构指标或可行结论。</p>
-          </section>
-
-          <section class="dispatch-block">
-            <div class="block-head">
-              <h3>高德千舆 · 等时圈</h3>
-              <span class="stage-tag">按需增强</span>
-            </div>
-            <button type="button" class="glass-btn glass-btn-block" disabled>查询千舆等时圈 · 待接入</button>
-            <p>用户点击触发，失败不阻塞主求解；仅作可达展示证据，不单独证明全局有解。</p>
-          </section>
-        </div>
+        <!-- Business flow stays inside the original single glass island. -->
+        <DispatchPanel v-show="activeTab === 'dispatch'" :key="scenario.id" :scenario="scenario" @render="renderDispatch" />
       </div>
     </aside>
 
@@ -310,7 +292,7 @@ onBeforeUnmount(() => {
       <span class="capsule-sep" aria-hidden="true"></span>
       <span class="capsule-tz">Asia/Shanghai</span>
       <span class="capsule-sep" aria-hidden="true"></span>
-      <span class="capsule-mode">模拟示意</span>
+      <span class="capsule-mode">模拟业务 · {{ spatialMode === 'AMAP_LIVE' ? '真实路网' : '示意连线' }}</span>
     </div>
 
     <!-- Floating Error / Loading Toast -->
@@ -382,16 +364,20 @@ onBeforeUnmount(() => {
     <!-- Compact Floating Bottom-Right Evidence Sheet (Never spans full width!) -->
     <details v-if="scenario" class="bottom-drawer glass-island">
       <summary>
-        <span class="drawer-title">原排程时间轴</span>
+        <span class="drawer-title">{{ segments ? '候选 / 采用排程时间轴' : '原排程时间轴' }}</span>
         <span class="drawer-meta tabular">{{ scenario.orders.length }} 单 · 证据</span>
         <svg class="drawer-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
           <path d="M4.5 9.5L8 6L11.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       </summary>
       <div class="drawer-content">
-        <p class="drawer-desc">{{ scenario.description }}</p>
+        <p class="drawer-desc">{{ previewFailed ? '当前候选无可行路线，不展示虚构排程。' : scenario.description }}</p>
+        <p v-if="frozenIds.length" class="drawer-desc">冻结前缀：{{ frozenIds.join('、') }}</p>
+        <ul v-if="changes.length" class="drawer-changes">
+          <li v-for="change in changes" :key="change.order_id">{{ change.order_id }}：{{ change.old_team }} → {{ change.new_team ?? '未分配' }} · {{ change.old_arrival }} → {{ change.new_arrival ?? '无' }}（{{ change.delta_min ?? '—' }} 分钟）</li>
+        </ul>
         <p class="drawer-provenance tabular">
-          {{ scenario.initial_schedule.id }} · {{ scenario.data_mode }} / {{ scenario.geometry_mode }} · 来源：{{ scenario.spatial_source }}
+          {{ scenario.initial_schedule.id }} · 原始场景 {{ scenario.data_mode }} / {{ scenario.geometry_mode }} · {{ scenario.spatial_source }}{{ segments ? '；当前路线逐段来源见下表' : '' }}
         </p>
         <div class="table-scroll">
           <table class="tabular">
@@ -412,7 +398,7 @@ onBeforeUnmount(() => {
                 <td>{{ formatTime(stop.arrival_time) }}</td>
                 <td>{{ formatTime(stop.service_start) }}</td>
                 <td>{{ formatTime(stop.departure_time) }}</td>
-                <td>自建模拟 · 原排程</td>
+                <td>{{ frozenIds.includes(stop.work_order_id) ? '冻结承诺 · ' : '' }}{{ stop.spatial_source === 'AMAP_LIVE' ? '真实路网' : '模拟成本' }}{{ stop.travel_start_time !== undefined && stop.travel_start_time !== null ? ` · 出发 ${formatTime(stop.travel_start_time)}` : '' }}</td>
               </tr>
             </tbody>
           </table>

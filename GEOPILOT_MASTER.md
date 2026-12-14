@@ -2,13 +2,13 @@
 
 > Spatial Intelligence Decision Agent · 洞察空间，推演变化，辅助决策。
 
-- 版本：v0.4.0（P2 D1 审核与浏览器实测通过，JS API 必关项关闭，进入 P2 D2–D4 核心引擎加速开发）
-- 更新日期：2026-12-13（北京时间）
+- 版本：v0.5.0（P2 D2–D4 核心闭环通过审核与 Mac 复验，进入 P2 D5 自然语言/MCP + 交互体验升级）
+- 更新日期：2026-12-14（北京时间）
 - 赛事：高德探图者计划 / 空间智能开发者大赛
 - 目标：全国 TOP 10，争取线下答辩及最终奖项
 - 参赛形式：V2 形式 B——使用高德 AI 能力的应用（已核实正式申报页与《符合性声明》）
 - 计划提交：2026-12-26；已核实官方截止时间：2026-12-27 24:00（确认提交后材料锁定不可修改）
-- 当前状态：V1 达标；P0/P1 均通过；**P2 D1 已通过审核与本地浏览器实测（后端 37/37 PASS、前端 9/9 PASS + build PASS、高德 JS API 2.0 浅色底图/点线/服务端安全代理实测通过、前端 Apple Liquid Glass V2 视觉底座已定型）**；现加速推进 **P2 D2–D4（高德 Web 共享限速适配器 + 正式求解/快照/校验/贪心引擎 + 三策略推演与人工采用闭环）**；剩余必关项：DeepSeek 抽取、控制台配额口径、千舆等时圈单次实测
+- 当前状态：V1 达标；P0/P1/P2 D1 均通过；**P2 D2–D4 已通过 AGY 代码审核与 Mac 本机复验（后端 84/84 PASS、前端 15/15 PASS + typecheck/build PASS，4×16 三策略总求解 268ms 全部 OPTIMAL，Apple Liquid Glass V2 推演面板微调完成）**；现进入 **P2 D5 + 交互体验升级包**（DeepSeek 自然语言抽取 + 高德 MCP 地理编码/POI + 去满屏冗余“模拟”文案 + 广州片区地址 + 地图点击拾点与工单/班组详情卡可编辑联动）；剩余实测项：真实 `AMAP_LIVE` 路网与控制台配额核对、DeepSeek 实测、千舆等时圈单次实测
 
 ---
 
@@ -258,7 +258,7 @@ flowchart TD
 |---|---|---|---|
 | P0 选题与可行性 | 12.09–12.13 | 规则核对、API/MCP 实测、求解器小规模 Spike、确定核心方向 | **有条件通过**（4 项必关事项转入 P1/P2） |
 | P1 产品与技术设计 | 12.13（提前 1 天完成） | `docs/P1_DESIGN.md` V1.2、锁定预约硬约束 + 直接冻结快照、30 项反向测试、4 组 14/16 单 72 次压测（Mac 复验通过） | **已通过** |
-| P2 七天核心开发 | 12.14–12.21（提前启动） | 可运行端到端 MVP，通过 P0 功能验收（D1 已完成并关闭 JS API 必关项；现推进 D2–D4 核心求解与路网闭环） | **进行中（D1 通过，进入 D2–D4）** |
+| P2 七天核心开发 | 12.14–12.21（超前推进） | 可运行端到端 MVP，通过 P0 功能验收（D1 与 D2–D4 核心闭环已完成；现推进 D5 自然语言/MCP + 交互体验升级） | **进行中（D2–D4 通过，进入 D5）** |
 | P3 评测与打磨 | 12.22–12.23 | 实验结果（E1–E3）、异常测试、界面打磨、公网可用性验证 | 未开始 |
 | P4 参赛材料 | 12.24–12.26 | 方案文档（≥800字）、5 分钟内录屏、README、签字符合性声明、最终提交 | 未开始 |
 | 缓冲 | 12.27 | 应急预留；不计划在截止日才提交 | 未开始 |
@@ -356,6 +356,7 @@ geopilot/
 | 12.13 | 双 AI 协作分工调整为「GPT 主实现 + AGY 独立审核与 Git 管理」 | 裁判与运动员分离，避免自写自验漏掉硬约束与超时边界；实行源码单主制防止文件覆盖 | 已确认 |
 | 12.13 | P1-01/P1-02 通过审核并提前进入 P2；定型保守承诺语义与 P2 交互预算 | 30 项测试与 72 次 Mac 压测全过（0 硬违规）；途中/服务中不强行中断、人员不可用自当前承诺结束后生效；P2 默认每策略 1–2s 预算（接受经校验 `FEASIBLE`），P2 求解器补冲突诊断/弧剪枝/多事件空闲间隙 3 项补丁 | 已确认 |
 | 12.13 | P2 D1 通过验收并锁定前端 Apple Liquid Glass V2 视觉底座 | 后端 37/37 与前端 9/9 通过，高德 JS API 2.0 实测通过；前端视觉架构（`tokens.css` + 左侧单浮岛 + 75% 纯净地图 + 按需右侧详情卡）由 AGY 兜底维护，GPT 负责接入业务数据而不破坏玻璃美学 | 已确认 |
+| 12.14 | P2 D2–D4 审核通过，并确认 D5 同步落地两项产品体验升级 | 84 后端 + 15 前端测试全过，4×16 三策略总求解 268ms 全 OPTIMAL；同时按负责人真实体验反馈，将“模拟”合规标注收敛至右下角底图图例与证据表，给班组/工单赋予具体广州虚构片区名称与地址，并增加地图点击拾点、工单可编辑与班组一键不可用联动 | 已确认 |
 
 ## 11. 当前执行任务（从这里继续）
 
@@ -371,15 +372,14 @@ geopilot/
 - [x] **P1-01（最小设计文档）**：已交付 `docs/P1_DESIGN.md` V1.2 并通过 AGY 审核（明确 `latest_arrival` 为最晚到场时刻、保守承诺直接冻结快照、幂等与版本并发、五态求解口径、高德限流与千舆非阻塞边界、工作台原型）。
 - [x] **P1-02（求解器修正与目标规模压测）**：已交付 `spikes/p0_solver_spike.py` 修正、`spikes/p1_snapshot.py`、`spikes/p1_benchmark.py`、`spikes/test_p1_solver.py` 及 `docs/P1_DELIVERY.md`。AGY 在 macOS ARM64 本机独立复验全部通过：30/30 测试 PASS，P0 回归 PASS，72 次 4 组 14/16 单压测 `22 OPTIMAL / 14 FEASIBLE / 36 INFEASIBLE / 0 UNKNOWN`，36/36 有解候选通过独立校验与冻结前缀拼接检查（0 硬违规）。
 - [x] **P2 D1（项目骨架 + 高德 JS API 2.0 首屏渲染 + 广州 4 组 14/16 单模拟场景 + Apple Liquid Glass V2 前端底座）**：已交付 `backend/`、`frontend/`、`scenarios/` 与 `docs/P2_D1_DELIVERY.md`。后端 37/37 PASS、前端 9/9 PASS + build PASS；AGY 兜底完成 Apple Liquid Glass V2 前端视觉重构，负责人已在 Mac 浏览器验收通过（**高德 JS API 2.0 必关项已关闭**）。
-- [ ] **P2 D2–D4 加速包（高德 Web 限速适配器 + 正式求解/快照/校验/贪心引擎 + 三策略推演与人工采用闭环）**：
-  - [ ] `backend/app/spatial/`：高德 Web 共享串行限速适配器（≤ 2 QPS、`/v3/distance` 反向批量 + 正向按 `PENDING` 节点补查、`/v5/direction/driving` 候选路线真实 polyline 几何、超时/重试/配额错误显式处理、支持 `SIMULATED` 与 `AMAP_LIVE` 显式切换）+ 控制台配额核对。
-  - [ ] `backend/app/optimizer/`：正式 CP-SAT 求解器、直接冻结快照、独立约束校验器迁入 + **同步落地 3 项工程补丁**（① 人员可用窗口不足诊断；② 不可行弧剪枝 + 多核 4 workers + 默认 1–2s 预算；③ 连续多事件合法空闲间隙建模）+ 最近且满足技能的贪心基线（供 E2 对照）。
-  - [ ] `backend/app/services/` & `api/`：`POST /api/scenarios/{id}/simulate`（紧急插单 / 人员不可用三策略推演 + 独立校验 + 变更清单 + 指标对比 + 幂等键）与 `POST /api/scenarios/{id}/adopt`（版本 CAS 人工采用，保留决策记录）。
-  - [ ] 前端最小数据接入：在既有 Apple Liquid Glass V2「突发推演」页签接入结构化快速推演、三策略切换卡片（地图同步切换路线与高亮变更点位）与人工采用按钮（保持玻璃视觉基线不变）。
-- [ ] **P2 D5–D7（LLM/MCP 自然语言接入 + 千舆等时圈 + 联调部署）**：
-  - [ ] DeepSeek 模型 API 连通性与严格 JSON 事件抽取 + 高德官方 MCP 地理编码/POI 集成（需先在 `.env` 补齐 `LLM_BASE_URL`）。
+- [x] **P2 D2–D4 加速包（高德 Web 限速适配器 + 正式求解/快照/校验/贪心引擎 + 三策略推演与人工采用闭环）**：已交付 `backend/app/spatial/amap.py`、`backend/app/optimizer/{engine,snapshot,greedy}.py`、`backend/app/services/dispatch.py`、`backend/app/api/dispatch.py`、`frontend/src/components/DispatchPanel.vue` 及 `docs/P2_D2_D4_DELIVERY.md`。AGY 代码审核 + Mac 本机复验全绿（后端 **84/84 PASS**、前端 **15/15 PASS** + typecheck/build PASS；4×16 三策略含校验总耗时 **268ms** 全部 `OPTIMAL`；AGY 已精修 `DispatchPanel.vue` 视觉）。*(注：真实 `AMAP_LIVE` 路网与高德控制台配额扣减留待下轮浏览器联调统一实测。)*
+- [ ] **P2 D5 + 交互体验升级包（DeepSeek 自然语言 + 高德官方 MCP + 广州具体位置与可编辑工作台）**：
+  - [ ] 去满屏冗余“模拟”文案（合规标注仅保留在右下角地图图例与证据表 provenance），将班组/工单升级为贴近广州片区的明确虚构电力名称 + 具体 `address` 字段。
+  - [ ] 工作台可操作性升级：高德地图点击拾点填紧急坐标 + 工单详情卡支持编辑锁定开关/最晚到达/服务时长并联动推演 + 班组详情卡支持一键“设为临时不可用并推演”。
+  - [ ] DeepSeek 严格 JSON 事件抽取（读取 `.env` `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`）+ 高德官方 MCP 地理编码/POI 检索（`maps_geo` / `maps_text_search`），支持缺字段追问与多候选地址人工选择，绝不让 LLM 编造坐标/耗时/排程。
+- [ ] **P2 D6–D7（千舆等时圈 + 真实路网联调 + 公网部署）**：
   - [ ] 高德千舆 `isochrone` 扣费规则复核、单次异步实测与非阻塞按需按钮接入。
-  - [ ] 联调冒烟、公网部署安全加固，进入 P3（E1–E3 对照实验）。
+  - [ ] Mac 浏览器实测 `AMAP_LIVE` 真实路网与高德控制台配额核对、联调冒烟、公网部署安全加固，进入 P3（E1–E3 对照实验）。
 
 ### 阶段交付与审核反馈模板
 
@@ -394,35 +394,25 @@ geopilot/
 需要 AGY 审核或负责人决策的事项：
 ```
 
-### 给 GPT（主实现 Agent）的当前阶段指令（P2 D2–D4 核心闭环加速包）
+### 给 GPT（主实现 Agent）的当前阶段指令（P2 D5 + 交互体验升级包）
 
-> 先阅读项目根目录 `GEOPILOT_MASTER.md`（v0.4.0）、`AGENTS.md` 与 `docs/P1_DESIGN.md`（V1.2）。P2 D1 已通过审核与本地浏览器实测（高德 JS API 2.0 必关项关闭，AGY 已重构并锁定前端 Apple Liquid Glass V2 视觉底座）。现加速推进 **P2 D2–D4 核心后端引擎与三策略重调度闭环**。
+> 先阅读项目根目录 `GEOPILOT_MASTER.md`（v0.5.0）、`AGENTS.md` 与 `docs/P1_DESIGN.md`（V1.2）。P2 D2–D4 已通过 AGY 审核与 Mac 本机复验（84 后端 + 15 前端测试全绿，4×16 三策略总耗时 268ms 全 OPTIMAL），现进入 **P2 D5（DeepSeek 自然语言 + 高德官方 MCP 空间感知）+ 负责人提出的 2 项核心体验升级**。
 >
-> **你的职责边界**：独占负责 `backend/`、`scenarios/`、`docs/` 与 `frontend/` 业务数据接入及自测；**请勿修改 `GEOPILOT_MASTER.md`、`AGENTS.md`、`.env` 或 `.venv/`，请勿执行 `git commit`/`git push`**。
-> **前端视觉红线**：请勿破坏已定型的 `frontend/src/styles/tokens.css` 与 Apple Maps 单侧浮岛（`sidebar-island`）+ 75% 纯净地图 + 按需右侧详情卡布局；新增交互（突发推演表单、三策略切换卡、变更清单、采用按钮）请复用现有 `.glass-island` / `.glass-card` / `.glass-pill` / `.glass-btn` 与 `--brand` 变量，不改回死板三栏墙、不引入彩虹渐变或满屏黄色警告条。
+> **你的职责边界与视觉红线**：
+> - 独占负责 `backend/`、`frontend/`、`scenarios/`、`docs/` 实现与自测；请勿修改 `GEOPILOT_MASTER.md`、`AGENTS.md`、`.env`、`.venv/`，请勿执行 `git commit` / `git push`。
+> - 严守既有 Apple Liquid Glass V2 视觉基线（`tokens.css`、左侧单浮岛 `sidebar-island`、75% 纯净地图、右上按需详情卡、右下紧凑抽屉与图例），复用既有玻璃原子类与 `--brand` 变量。
+> - **合规标注去重原则**：界面仅在右下角地图图例保留一处持续可见的 `模拟业务数据 · 示意连线 / 真实道路`（外加底部证据表 provenance 与 API `data_mode: "SIMULATED"`），清理掉班组名、工单名、右上角胶囊与左侧小字中反复堆叠的“模拟”二字。
 >
-> **本包交付目标**：
-> 1. **高德空间服务适配器（`backend/app/spatial/`）**：
->    - 实现 Key 级共享串行限速器（请求起始间隔 ≥ 0.5s，含并发与重试，严格 ≤ 2 QPS）、超时与有界退避重试、错误/配额异常显式返回。
->    - 实现 `/v3/distance` 批量矩阵与插单增量补查（反向旧节点→新急单批量，正向新急单→剩余 `PENDING` 节点分次补查；不缺边填零）以及 `/v5/direction/driving` 候选路线实际边 polyline 几何查询。
->    - 显式区分 `SIMULATED`（使用场景内置合成矩阵 + 示意虚线）与 `AMAP_LIVE`（调用真实高德路网耗时与真实道路 polyline），绝不静默混用未标注合成边；不向仓库持久化原始高德路网响应。
-> 2. **正式调度优化与校验引擎（`backend/app/optimizer/`）**：
->    - 将 `spikes/` 的 CP-SAT 求解器、直接冻结快照与独立约束校验器正式工程化迁入 `backend/app/optimizer/`，并同步补齐 P1 审核留下的 **3 项补丁**：
->      1. `diagnose_conflicts` 补齐“小组剩余可用时段不足以容纳工单服务时长（如锁定归属班组已不可用）”的明确诊断；
->      2. 增加不可行弧剪枝（跳过缺技能/非锁定 owner/不可用班组/必超截止边），支持配置多核（默认 4 workers，压测支持 `workers=1` 复现）与交互默认预算（1–2s，可显式调至 3/5s）；
->      3. 兼容连续多事件采用后排程的合法空闲间隙（在停靠记录或排程结构中显式支持计划出发时刻/事件分段，确保事件 1 采用后再注入事件 2 仍能通过独立校验与直接冻结）。
->    - 新增最近且满足技能约束的**贪心基线求解器**（供 P3 E2 对照实验，走同一独立校验器）。
-> 3. **动态重调度与人工采用 API（`backend/app/services/` & `backend/app/api/`）**：
->    - `POST /api/scenarios/{scenario_id}/simulate`：接收结构化事件（`EMERGENCY_INSERT` 含坐标/技能/SLA/服务时长，或 `TEAM_UNAVAILABLE` 含班组 ID）、`effective_time`、`session_id` + `event_id`（幂等键）、`spatial_mode`（`SIMULATED` / `AMAP_LIVE`）与 `time_budget_seconds`；执行直接冻结 → 空间成本获取 → 三策略并行/顺序求解（`response` / `stability` / `cost`）→ 独立约束校验与拼接校验 → 指标对比与变更明细构建，返回完整候选方案包（含 `OPTIMAL`/`FEASIBLE`/`INFEASIBLE`/`UNKNOWN` 状态、路线几何、硬违规数与证据摘要；不修改当前激活排程）。
->    - `POST /api/scenarios/{scenario_id}/adopt`：人工确认采用指定候选方案，执行 `base_schedule_version` CAS 检查（旧版本返回 `409 VERSION_CONFLICT`），生成新版本排程（`frozen_prefix + new_suffix`）并记录决策日志；同时提供重置场景至初始排程接口便于演示复演。
-> 4. **前端三策略推演闭环接入（`frontend/src/`）**：
->    - 激活左侧玻璃主岛「突发推演」页签：先提供 2–3 个广州一键预置突发事件（正常紧急插单、锁定预约冲突无解、班组临时不可用）+ 结构化微调表单（自然语言 DeepSeek 输入框保留 D5 接入位）+ `模拟路网 / 高德实时路网` 显式开关。
->    - 推演后渲染三策略对比卡片（响应 / 稳定 / 成本，含真实求解状态、耗时、独立校验徽章、紧急响应、行驶耗时、扰动率与换组数），点击切换策略时地图实时切换分小组路线（真实高德路网画实线、示意模式画虚线并持续显式标注），底部时间轴同步展示冻结前缀与变更工单明细，支持点击「人工确认采用」升级排程版本并支持连续第二次推演。
-> 5. **验收自测**：
->    - 后端 pytest 覆盖：高德限速器与 mock 异常/配额/增边查路测试、3 项求解补丁专项测试（含锁定组不可用诊断、连续二次事件采用+再冻结校验、贪心基线校验）、`simulate`/`adopt` 幂等与 `409 VERSION_CONFLICT` 测试。
->    - 前端 vitest + `vue-tsc` + `vite build` 全过，且不得破坏 D1 既有测试。
+> **本包 3 项交付目标**：
+> 1. **场景去噪与广州具体位置信息（`scenarios/` + `backend/` + `frontend/`）**：为 4 个班组和 14/16 个工单赋予真实感强、明确虚构的广州电力片区业务名与具体 `address` 字段（如 `天河一班 / 珠江二班 / 海珠三班 / 越秀四班`，`天河区 · 体育西路配电房低压巡检`、`珠江新城 · 花城汇南区表计预约更换` 等），坐标保持合理的广州 GCJ-02 模拟点位；详情卡清晰展示具体地址与片区；同步更新受名称断言影响的测试（严禁放宽校验）。
+> 2. **地图与点位的可操作 / 可编辑性升级（`backend/` + `frontend/`）**：
+>    - **地图点击拾点**：在「突发推演」紧急插单模式下提供「地图选点」按钮，开启后在广州高德地图单击任意位置即可回填 GCJ-02 经纬度并展示临时标记；
+>    - **工单详情卡可编辑 + 班组详情卡一键联动**：点击待执行工单详情卡可直接编辑锁定预约开关（`locked`）、最晚到达时刻（`latest_arrival`）与服务时长（`service_seconds`）（经后端会话态强校验，不可改已完成/冻结任务，不可破坏 `earliest_start <= latest_arrival` 或非法 owner），修改后可一键触发三策略重排；点击班组详情卡提供「设为临时不可用并推演」快捷按钮；同时给左侧「突发推演」页签加克制高亮提示避免被忽视。
+> 3. **DeepSeek 自然语言事件抽取 + 高德官方 MCP 地理编码/POI 感知（`backend/app/agent/` + `api/` + `frontend/`）**：
+>    - 新增 `POST /api/scenarios/{scenario_id}/parse-event`：后端调 OpenAI 兼容接口（从 `.env` 读取 `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`）做严格 Pydantic JSON 意图抽取；涉及地点时调**高德官方 MCP Server**（`AMAP_MCP_URL` + `AMAP_WEB_KEY`，`maps_geo` / `maps_text_search`，共用限速与超时保护）解析真实 GCJ-02 坐标，**严禁 LLM 编造坐标/耗时/排程**。
+>    - 缺字段返回字段级追问；多候选地址返回候选列表供用户点选；确认后回填结构化表单再由用户触发 `/simulate`（确认前不改正式排程）；未配 Key 或上游失败优雅提示且不阻塞结构化推演与地图选点。
 >
-> 完成后按《阶段交付与审核反馈模板》汇报，由 AGY 在 Mac 本机独立复跑测试、实测真实高德路网模式与界面审核。
+> 完成后按《阶段交付与审核反馈模板》汇报，由 AGY 审核与 Mac 本机复跑验收。
 
 ---
 

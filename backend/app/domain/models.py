@@ -50,6 +50,7 @@ class WorkOrder(Contract):
     status: Literal["PENDING", "COMPLETED", "IN_PROGRESS"]
     locked: bool = Field(strict=True)
     locked_team_id: Identifier | None
+    created_at: Seconds | None = None
 
     @model_validator(mode="after")
     def valid_window_and_owner(self) -> Self:
@@ -66,6 +67,9 @@ class RouteStop(Contract):
     arrival_time: Seconds
     service_start: Seconds
     departure_time: Seconds
+    travel_start_time: Seconds | None = None
+    travel_seconds: Seconds | None = None
+    spatial_source: Literal['SIMULATED', 'AMAP_LIVE'] | None = None
 
 
 class Schedule(Contract):
@@ -139,7 +143,13 @@ class Scenario(Contract):
                     raise ValueError("route owner or skills mismatch")
                 if order.locked and order.locked_team_id != team_id:
                     raise ValueError("locked owner changed")
-                expected_arrival = departure + matrix[node][order.node]
+                planned_departure = departure if stop.travel_start_time is None else stop.travel_start_time
+                if planned_departure < departure:
+                    raise ValueError('planned departure overlaps previous commitment')
+                # Fixture costs remain independently checked against the supplied matrix.
+                if stop.travel_seconds is not None and stop.travel_seconds != matrix[node][order.node]:
+                    raise ValueError('fixture travel seconds differ from matrix')
+                expected_arrival = planned_departure + matrix[node][order.node]
                 expected_start = max(expected_arrival, order.earliest_start)
                 if (stop.arrival_time, stop.service_start, stop.departure_time) != (
                     expected_arrival, expected_start, expected_start + order.service_seconds

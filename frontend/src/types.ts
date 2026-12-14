@@ -12,6 +12,7 @@ export interface WorkOrder {
 }
 export interface Stop {
   work_order_id: string; assigned_team_id: string; arrival_time: number; service_start: number; departure_time: number
+  travel_start_time?: number | null; travel_seconds?: number | null; spatial_source?: 'SIMULATED' | 'AMAP_LIVE' | null
 }
 export interface ScenarioSummary {
   id: string; name: string; team_count: number; order_count: number; data_mode: 'SIMULATED'; geometry_mode: 'SCHEMATIC'

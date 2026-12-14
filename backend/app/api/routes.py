@@ -26,7 +26,7 @@ class MapConfig(BaseModel):
 
 @router.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "stage": "P2-D1", "data_mode": "SIMULATED"}
+    return {"status": "ok", "stage": "P2-D2-D4", "data_mode": "SIMULATED"}
 
 
 @router.get("/scenarios", response_model=list[ScenarioSummary])
