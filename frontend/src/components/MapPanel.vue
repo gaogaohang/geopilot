@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AMapLoader from '@amap/amap-jsapi-loader'
 import { getMapConfig } from '../api'
 import type { Location, Scenario, Selection } from '../types'
-import type { Segment, SpatialMode } from '../dispatch'
+import type { IsochroneResult, Segment, SpatialMode } from '../dispatch'
 
 declare global {
   interface Window { _AMapSecurityConfig?: { serviceHost: string } }
@@ -17,6 +17,7 @@ const props = defineProps<{
   failed?: boolean
   pickingMode?: boolean
   pickedPoint?: Location | null
+  isochrone?: IsochroneResult | null
 }>()
 const emit = defineEmits<{ select: [selection: Selection]; pick: [location: Location] }>()
 
@@ -48,7 +49,22 @@ function draw(fit = true) {
   const A = sdk
   if (!A || !map) return
   map.clearMap()
-  const overlays: (AMap.Marker | AMap.Polyline)[] = []
+  const overlays: (AMap.Marker | AMap.Polyline | AMap.Polygon)[] = []
+  if (props.isochrone?.polygons?.length && typeof A.Polygon === 'function') {
+    for (const ring of props.isochrone.polygons) {
+      if (ring.length < 3) continue
+      overlays.push(new A.Polygon({
+        path: ring,
+        fillColor: '#1A66FF',
+        fillOpacity: 0.14,
+        strokeColor: '#1A66FF',
+        strokeWeight: 2,
+        strokeOpacity: 0.72,
+        strokeStyle: 'solid',
+        zIndex: 45,
+      }))
+    }
+  }
   const orders = new Map(props.scenario.orders.map(order => [order.id, order]))
   for (const team of props.scenario.teams) {
     const marker = new A.Marker({
@@ -187,7 +203,7 @@ async function start() {
   }
 }
 
-watch([() => props.scenario, () => props.segments], () => draw(true))
+watch([() => props.scenario, () => props.segments, () => props.isochrone], () => draw(true))
 watch(() => props.pickedPoint, (next) => {
   draw(false)
   if (next && map) map.panTo(position(next))
@@ -238,6 +254,7 @@ onBeforeUnmount(() => {
           <i :style="{ background: team.color }"></i>{{ team.id }}
         </span>
         <span class="legend-chip legend-lock">◆ 锁定</span>
+        <span v-if="isochrone" class="legend-chip legend-iso">千舆 {{ isochrone.travel_time_minutes }}分圈</span>
       </div>
       <span class="legend-sep" aria-hidden="true"></span>
       <span class="legend-mode">模拟业务数据 · {{ lineMode }}{{ failed ? ' · 无可行路线预览' : '' }}</span>
@@ -297,5 +314,9 @@ onBeforeUnmount(() => {
   height: 6px;
   border-radius: 50%;
   background: #ffffff;
+}
+.legend-iso {
+  color: var(--brand);
+  font-weight: 600;
 }
 </style>

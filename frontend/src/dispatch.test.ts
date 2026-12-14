@@ -9,6 +9,7 @@ import raw from '../../scenarios/gz_power_4x14.json'
 
 const maps = vi.hoisted(() => {
   class Line { constructor(public options: Record<string, unknown>) {} }
+  class Polygon { constructor(public options: Record<string, unknown>) {} }
   class Marker {
     events: Record<string, () => void> = {}
     constructor(public options: Record<string, unknown>) {}
@@ -22,7 +23,7 @@ const maps = vi.hoisted(() => {
       if (e === 'complete') queueMicrotask(() => cb())
     }
   }
-  return { Line, Marker, Map, load: vi.fn(), reset: vi.fn(), instances: [] as Map[] }
+  return { Line, Polygon, Marker, Map, load: vi.fn(), reset: vi.fn(), instances: [] as Map[] }
 })
 vi.mock('@amap/amap-jsapi-loader', () => ({ default: { load: maps.load, reset: maps.reset } }))
 const fixture = raw as Scenario
@@ -76,7 +77,7 @@ function mockAPI(handler?: (action: string, body: Record<string, unknown>) => Re
 }
 beforeEach(() => {
   views = []; maps.instances = []
-  maps.load.mockResolvedValue({ Map: class extends maps.Map { constructor() { super(); maps.instances.push(this) } }, Marker: maps.Marker, Polyline: maps.Line, Pixel: class {} })
+  maps.load.mockResolvedValue({ Map: class extends maps.Map { constructor() { super(); maps.instances.push(this) } }, Marker: maps.Marker, Polyline: maps.Line, Polygon: maps.Polygon, Pixel: class {} })
   mockAPI()
 })
 afterEach(() => { app?.unmount(); app = null; host?.remove(); vi.unstubAllGlobals() })
@@ -249,4 +250,52 @@ it('parses natural language via MCP candidates, supports map picking, and trigge
   button('按修改重排推演').click(); await settle()
   expect(calls[2]!.action).toBe('simulate')
   expect(calls[2]!.body.event).toMatchObject({ kind: 'ORDER_UPDATE', order_id: 'W8', service_seconds: 2100 })
+})
+
+it('queries on-demand Qianyu isochrone, renders map polygon, and clears cleanly', async () => {
+  const calls = mockAPI((action, body) => {
+    if (action === 'isochrone') {
+      return new Response(JSON.stringify({
+        task_id: 'iso-task-1',
+        task_type: 'ISOCHRONE_TASK',
+        cached: false,
+        credits_note: '高德千舆本次新算（250 积分/成功任务，状态与结果查询免费）',
+        origin_label: '天河一班驻点',
+        location: { longitude: 113.32452, latitude: 23.13221, coordinate_system: 'GCJ-02' },
+        travel_time_minutes: 15,
+        transport_mode_code: 5,
+        transport_mode_label: '驾车',
+        smooth: true,
+        exclude_water: true,
+        queried_at: '2026-12-14 10:15:00 CST',
+        execution_time_s: 4.7,
+        elapsed_ms: 5200,
+        polygons: [[[113.30, 23.10], [113.36, 23.10], [113.36, 23.15], [113.30, 23.15]]],
+        ring_count: 1,
+        vertex_count: 4,
+        covered_order_ids: ['W1', 'W5', 'W9'],
+        total_order_count: 14,
+        target_inside: true,
+        disclaimer: '仅展示指定起点与时间预算下的高德千舆静态路网可达范围，不单独作为全局排程有解或无解证明。',
+        source: 'AMAP_QIANYU_ISOCHRONE',
+      }))
+    }
+    return new Response(JSON.stringify(action === 'simulate' ? { ...bundle(), event_id: body.event_id } : adopted(2)))
+  })
+  mount(App, {}); await settle()
+  button('突发推演').click(); await settle()
+  button('按需查询等时圈（250积分/新查）').click(); await settle()
+
+  expect(calls[0]!.action).toBe('isochrone')
+  expect(calls[0]!.body).toMatchObject({ travel_time_minutes: 15, transport_mode_code: 5, exclude_water: true })
+  expect(host.textContent).toContain('250 积分新算')
+  expect(host.textContent).toContain('覆盖工单 3/14 单')
+  expect(host.textContent).toContain('在可达圈内')
+  expect(host.textContent).toContain('千舆 15分圈')
+  let overlays = maps.instances[0]!.add.mock.lastCall![0] as unknown[]
+  expect(overlays.filter(o => o instanceof maps.Polygon)).toHaveLength(1)
+
+  button('清除图层').click(); await settle()
+  overlays = maps.instances[0]!.add.mock.lastCall![0] as unknown[]
+  expect(overlays.filter(o => o instanceof maps.Polygon)).toHaveLength(0)
 })

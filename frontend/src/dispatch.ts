@@ -59,6 +59,30 @@ export interface OrderUpdatePayload {
   latest_arrival: number
   service_seconds: number
 }
+export interface IsochroneResult {
+  task_id: string
+  task_type: string
+  cached: boolean
+  credits_note: string
+  origin_label: string
+  location: Location
+  travel_time_minutes: number
+  transport_mode_code: number
+  transport_mode_label: string
+  smooth: boolean
+  exclude_water: boolean
+  queried_at: string
+  execution_time_s: number | null
+  elapsed_ms: number
+  polygons: [number, number][][]
+  ring_count: number
+  vertex_count: number
+  covered_order_ids: string[]
+  total_order_count: number
+  target_inside: boolean | null
+  disclaimer: string
+  source: 'AMAP_QIANYU_ISOCHRONE'
+}
 
 export async function command<T>(scenarioId: string, action: string, body: unknown): Promise<T> {
   const controller = new AbortController()
@@ -76,7 +100,8 @@ export async function command<T>(scenarioId: string, action: string, body: unkno
         'AMAP_UNAVAILABLE', 'AMAP_REJECTED', 'AMAP_HTTP', 'AMAP_INVALID_RESPONSE', 'AMAP_MISSING_EDGE',
         'AMAP_GEOMETRY', 'TIME_REWIND', 'TIME_OUTSIDE_SCENARIO', 'CANDIDATE_NOT_FEASIBLE', 'EVENT_ALREADY_ACTIVE',
         'LLM_NOT_CONFIGURED', 'LLM_UNAVAILABLE', 'LLM_INVALID_RESPONSE', 'MCP_NOT_CONFIGURED', 'MCP_UNAVAILABLE',
-        'ORDER_FROZEN', 'ORDER_NOT_FOUND', 'INVALID_ORDER_UPDATE']
+        'ORDER_FROZEN', 'ORDER_NOT_FOUND', 'INVALID_ORDER_UPDATE',
+        'QIANYU_NOT_CONFIGURED', 'QIANYU_QUOTA', 'QIANYU_TIMEOUT', 'QIANYU_TASK_FAILED', 'QIANYU_UNAVAILABLE', 'QIANYU_INVALID_RESPONSE']
       throw new Error(code && known.includes(code) ? `${code}：${error?.message ?? '操作未完成'}` : `操作失败（HTTP ${response.status}），请检查输入与后端。`)
     }
     return await response.json() as T

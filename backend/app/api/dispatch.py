@@ -1,5 +1,11 @@
 from fastapi import APIRouter, HTTPException, Request
-from app.domain.events import AdoptionRequest, ParseEventRequest, ResetRequest, SimulationRequest
+from app.domain.events import (
+    AdoptionRequest,
+    IsochroneRequest,
+    ParseEventRequest,
+    ResetRequest,
+    SimulationRequest,
+)
 
 router = APIRouter(prefix='/api/scenarios')
 
@@ -25,3 +31,11 @@ async def parse_event(scenario_id: str, payload: ParseEventRequest, request: Req
     if scenario is None:
         raise HTTPException(404, 'SCENARIO_NOT_FOUND')
     return await request.app.state.parser.parse(scenario, payload)
+
+
+@router.post('/{scenario_id}/isochrone')
+async def query_isochrone(scenario_id: str, payload: IsochroneRequest, request: Request):
+    scenario = request.app.state.catalog.get(scenario_id)
+    if scenario is None:
+        raise HTTPException(404, 'SCENARIO_NOT_FOUND')
+    return await request.app.state.qianyu.query(scenario, payload)

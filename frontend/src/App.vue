@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import MapPanel from './components/MapPanel.vue'
 import DispatchPanel from './components/DispatchPanel.vue'
-import type { BoardRender, Change, OrderUpdatePayload, Segment, SpatialMode } from './dispatch'
+import type { BoardRender, Change, IsochroneResult, OrderUpdatePayload, Segment, SpatialMode } from './dispatch'
 import { formatTime, getScenario, listScenarios, safeError } from './api'
 import type { Location, Scenario, ScenarioSummary, Selection, WorkOrder } from './types'
 
@@ -22,6 +22,7 @@ const changes = ref<Change[]>([])
 const previewFailed = ref(false)
 const pickingMode = ref(false)
 const pickedPoint = ref<Location | null>(null)
+const isochrone = ref<IsochroneResult | null>(null)
 const dispatchRef = ref<{
   setPickedLocation: (loc: Location) => void
   triggerTeamUnavailable: (tid: string) => Promise<void>
@@ -102,6 +103,7 @@ async function changeScenario() {
     previewFailed.value = false
     pickingMode.value = false
     pickedPoint.value = null
+    isochrone.value = null
     selection.value = null
   } catch (err) {
     if (sequence === requestNumber) {
@@ -190,6 +192,7 @@ onBeforeUnmount(() => {
         :failed="previewFailed"
         :picking-mode="pickingMode"
         :picked-point="pickedPoint"
+        :isochrone="isochrone"
         @select="handleSelect"
         @pick="handleMapPick"
       />
@@ -376,6 +379,7 @@ onBeforeUnmount(() => {
           @render="renderDispatch"
           @toggle-pick="pickingMode = !pickingMode"
           @preview-point="pickedPoint = $event"
+          @isochrone="isochrone = $event"
         />
       </div>
     </aside>

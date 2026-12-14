@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { command } from '../dispatch'
 import type {
-  Adopted, BoardRender, Bundle, Candidate, LocationCandidate,
+  Adopted, BoardRender, Bundle, Candidate, IsochroneResult, LocationCandidate,
   OrderUpdatePayload, ParseEventResult, SpatialMode,
 } from '../dispatch'
 import type { Location, Scenario, Skill } from '../types'
@@ -12,6 +12,7 @@ const emit = defineEmits<{
   render: [view: BoardRender]
   'toggle-pick': []
   'preview-point': [point: Location | null]
+  isochrone: [result: IsochroneResult | null]
 }>()
 
 // One local ephemeral session per mounted scenario; reload starts a fresh demonstration.
@@ -36,6 +37,13 @@ const nlText = ref('')
 const parsing = ref(false)
 const parseResult = ref<ParseEventResult | null>(null)
 const parseError = ref('')
+
+// D6 Amap Qianyu Isochrone state (non-blocking, independent of solver)
+const isoOrigin = ref<string>(fixture.teams[0]?.id ?? 'T1')
+const isoMinutes = ref<number>(15)
+const isoBusy = ref(false)
+const isoResult = ref<IsochroneResult | null>(null)
+const isoError = ref('')
 
 const busy = ref(false)
 const error = ref('')
@@ -279,6 +287,9 @@ async function reset() {
     parseError.value = ''
     retry = null
     emit('preview-point', null)
+    isoResult.value = null
+    isoError.value = ''
+    emit('isochrone', null)
     emit('render', {
       scenario: scenarioView(result.orders, result.team_routes, result.unassigned_order_ids, 0),
       frozen: [],
@@ -291,6 +302,54 @@ async function reset() {
   } finally {
     if (!disposed) busy.value = false
   }
+}
+
+async function queryIsochrone() {
+  if (isoBusy.value) return
+  isoBusy.value = true
+  isoError.value = ''
+  try {
+    let originLabel = '突发抢修现场'
+    let loc: Location = { longitude: longitude.value, latitude: latitude.value, coordinate_system: 'GCJ-02' }
+    if (isoOrigin.value !== 'EMERGENCY') {
+      const team = fixture.teams.find(t => t.id === isoOrigin.value)
+      if (team) {
+        originLabel = `${team.name}驻点`
+        loc = team.location
+      }
+    } else if (address.value.trim()) {
+      originLabel = address.value.trim().slice(0, 60)
+    }
+    const targetPoint: Location = { longitude: longitude.value, latitude: latitude.value, coordinate_system: 'GCJ-02' }
+    const res = await command<IsochroneResult>(fixture.id, 'isochrone', {
+      session_id: sessionId,
+      origin_label: originLabel,
+      location: loc,
+      travel_time_minutes: isoMinutes.value,
+      transport_mode_code: 5,
+      smooth: true,
+      exclude_water: true,
+      target_point: isoOrigin.value === 'EMERGENCY' ? null : targetPoint,
+    })
+    if (disposed) return
+    isoResult.value = res
+    emit('isochrone', res)
+  } catch (err) {
+    if (!disposed) {
+      const msg = err instanceof Error ? err.message : ''
+      isoError.value = /^(QIANYU_|操作失败)/.test(msg)
+        ? msg
+        : '高德千舆等时圈查询暂不可用，不影响上方主排程推演。'
+    }
+  } finally {
+    if (!disposed) isoBusy.value = false
+  }
+}
+
+function clearIsochrone() {
+  isoResult.value = null
+  isoError.value = ''
+  emit('isochrone', null)
 }
 
 defineExpose({ setPickedLocation, triggerTeamUnavailable, triggerOrderUpdate })
@@ -506,11 +565,66 @@ defineExpose({ setPickedLocation, triggerTeamUnavailable, triggerOrderUpdate })
 
     <section class="dispatch-block">
       <button class="glass-btn glass-btn-block" :disabled="busy" @click="reset">重置场景</button>
-      <div class="block-head" style="margin-top: 10px;">
+      <div class="block-head" style="margin-top: 12px;">
         <h3>千舆等时圈</h3>
-        <span class="stage-tag">D6 待接入</span>
+        <span class="stage-tag">按需 · 非阻塞</span>
       </div>
-      <button class="glass-btn glass-btn-block" disabled>按需查询等时圈 · 待接入</button>
+      <div class="dispatch-pair iso-controls">
+        <label>分析起点
+          <select v-model="isoOrigin" aria-label="等时圈起点" :disabled="isoBusy">
+            <option v-for="team in fixture.teams" :key="team.id" :value="team.id">
+              {{ team.id }} {{ team.name }}
+            </option>
+            <option value="EMERGENCY">当前突发点位</option>
+          </select>
+        </label>
+        <label>驾车时长
+          <select v-model.number="isoMinutes" aria-label="等时圈时长" :disabled="isoBusy">
+            <option :value="10">10 分钟</option>
+            <option :value="15">15 分钟</option>
+            <option :value="20">20 分钟</option>
+            <option :value="30">30 分钟</option>
+          </select>
+        </label>
+      </div>
+      <div class="iso-actions">
+        <button
+          type="button"
+          class="glass-btn glass-btn-block"
+          :disabled="isoBusy"
+          @click="queryIsochrone"
+        >
+          {{ isoBusy ? '正在向高德千舆轮询可达范围…' : '按需查询等时圈（250积分/新查）' }}
+        </button>
+        <button
+          v-if="isoResult"
+          type="button"
+          class="glass-btn iso-clear-btn"
+          :disabled="isoBusy"
+          @click="clearIsochrone"
+        >
+          清除图层
+        </button>
+      </div>
+      <p v-if="isoError" class="dispatch-error" role="alert">{{ isoError }}</p>
+      <div v-if="isoResult" class="parse-result iso-result" aria-live="polite">
+        <div class="iso-head">
+          <strong>{{ isoResult.origin_label }} · {{ isoResult.travel_time_minutes }} 分钟{{ isoResult.transport_mode_label }}</strong>
+          <span class="iso-badge" :class="{ cached: isoResult.cached }">
+            {{ isoResult.cached ? '0 积分复用' : '250 积分新算' }}
+          </span>
+        </div>
+        <p class="iso-stats tabular">
+          覆盖工单 {{ isoResult.covered_order_ids.length }}/{{ isoResult.total_order_count }} 单
+          <template v-if="isoResult.target_inside !== null">
+            · 突发点<strong :class="isoResult.target_inside ? 'iso-in' : 'iso-out'">{{ isoResult.target_inside ? '在可达圈内' : '在可达圈外' }}</strong>
+          </template>
+        </p>
+        <p class="iso-meta tabular">
+          {{ isoResult.vertex_count }} 顶点 · 剔除水域 · {{ isoResult.queried_at }}
+        </p>
+        <p class="iso-disclaimer">{{ isoResult.disclaimer }}</p>
+      </div>
     </section>
   </div>
 </template>
@@ -741,5 +855,88 @@ defineExpose({ setPickedLocation, triggerTeamUnavailable, triggerOrderUpdate })
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 8px;
+}
+.iso-controls {
+  margin-bottom: 8px;
+}
+.iso-controls label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-secondary);
+}
+.iso-controls select {
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  box-sizing: border-box;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: 9px;
+  padding: 0 8px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--ink-primary);
+  font: inherit;
+  font-size: 11.5px;
+}
+.iso-actions {
+  display: flex;
+  gap: 6px;
+}
+.iso-clear-btn {
+  white-space: nowrap;
+  padding: 0 10px;
+}
+.iso-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.iso-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.iso-head strong {
+  color: var(--ink-primary);
+  font-size: 11.5px;
+}
+.iso-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: var(--brand);
+  background: var(--brand-soft);
+  white-space: nowrap;
+}
+.iso-badge.cached {
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.12);
+}
+.iso-stats {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ink-primary);
+}
+.iso-in {
+  color: #15803d;
+  margin-left: 2px;
+}
+.iso-out {
+  color: #dc2626;
+  margin-left: 2px;
+}
+.iso-meta {
+  margin: 0;
+  font-size: 10px;
+  color: var(--ink-tertiary);
+}
+.iso-disclaimer {
+  margin: 2px 0 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: var(--ink-tertiary);
 }
 </style>

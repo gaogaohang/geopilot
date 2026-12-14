@@ -16,6 +16,8 @@ class Settings:
     llm_base_url: str = ""
     llm_api_key: str = field(default="", repr=False)
     llm_model: str = "deepseek-chat"
+    qianyu_api_key: str = field(default="", repr=False)
+    qianyu_base_url: str = "https://aicloud.amap.com/rest/api/qianyu"
 
     def __post_init__(self):
         if not 1 <= self.solver_workers <= 32:
@@ -37,4 +39,7 @@ class Settings:
             os.environ.get("LLM_BASE_URL", "").strip(),
             os.environ.get("LLM_API_KEY", "").strip(),
             os.environ.get("LLM_MODEL", "deepseek-chat").strip() or "deepseek-chat",
+            os.environ.get("QIANYU_API_KEY", "").strip(),
+            os.environ.get("QIANYU_BASE_URL", "https://aicloud.amap.com/rest/api/qianyu").strip()
+            or "https://aicloud.amap.com/rest/api/qianyu",
         )

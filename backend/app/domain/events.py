@@ -54,3 +54,14 @@ class ResetRequest(Contract):
 class ParseEventRequest(Contract):
     text: str = Field(min_length=2, max_length=600)
     effective_time: Seconds = 600
+
+
+class IsochroneRequest(Contract):
+    session_id: Identifier
+    origin_label: str = Field(default="查询起点", min_length=1, max_length=120)
+    location: Location
+    travel_time_minutes: Annotated[int, Field(strict=True, ge=1, le=60)] = 15
+    transport_mode_code: Annotated[int, Field(strict=True, ge=1, le=6)] = 5
+    smooth: bool = Field(default=True, strict=True)
+    exclude_water: bool = Field(default=True, strict=True)
+    target_point: Location | None = None

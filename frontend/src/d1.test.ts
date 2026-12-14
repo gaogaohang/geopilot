@@ -124,7 +124,7 @@ describe('D1 map and workbench', () => {
     expect(host.querySelector('.detail-card')?.textContent).toContain('锁定 T1')
     expect(host.querySelector('.detail-card')?.textContent).toContain('天河区')
     expect(host.querySelector('textarea')?.disabled).toBe(false)
-    expect([...host.querySelectorAll('button')].find(b => b.textContent?.includes('等时圈'))?.disabled).toBe(true)
+    expect([...host.querySelectorAll('button')].find(b => b.textContent?.includes('按需查询等时圈'))?.disabled).toBe(false)
     const select = host.querySelector('select')!
     select.value = backup.id
     select.dispatchEvent(new Event('change'))

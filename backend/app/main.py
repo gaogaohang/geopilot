@@ -13,6 +13,7 @@ from app.services.dispatch import DispatchError, DispatchService
 from app.services.scenarios import ScenarioCatalog
 from app.services.settings import Settings
 from app.spatial.amap import AmapAdapter, SpatialError
+from app.spatial.qianyu import QianyuError, QianyuIsochroneService
 
 
 def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTransport | None = None) -> FastAPI:
@@ -40,12 +41,18 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 mcp_client=mcp_client,
                 client=client,
             )
+            app.state.qianyu = QianyuIsochroneService(
+                api_key=config.qianyu_api_key,
+                base_url=config.qianyu_base_url,
+                client=client,
+            )
             try:
                 yield
             finally:
+                await app.state.qianyu.close()
                 await app.state.dispatch.close()
 
-    app = FastAPI(title="域策 GeoPilot", version="0.3.0", lifespan=lifespan)
+    app = FastAPI(title="域策 GeoPilot", version="0.4.0", lifespan=lifespan)
 
     @app.exception_handler(DispatchError)
     async def dispatch_error(request, error):
@@ -58,6 +65,10 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
 
     @app.exception_handler(AgentError)
     async def agent_error(request, error):
+        return JSONResponse(status_code=error.status, content={'code': error.code, 'message': error.message})
+
+    @app.exception_handler(QianyuError)
+    async def qianyu_error(request, error):
         return JSONResponse(status_code=error.status, content={'code': error.code, 'message': error.message})
 
     app.include_router(dispatch_router)
