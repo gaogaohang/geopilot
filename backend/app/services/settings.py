@@ -18,12 +18,19 @@ class Settings:
     llm_model: str = "deepseek-chat"
     qianyu_api_key: str = field(default="", repr=False)
     qianyu_base_url: str = "https://aicloud.amap.com/rest/api/qianyu"
+    demo_token: str = field(default="", repr=False)
+    isochrone_max_new_calls: int = 12
+    parse_rate_limit_per_min: int = 15
 
     def __post_init__(self):
         if not 1 <= self.solver_workers <= 32:
             raise ValueError('GEOPILOT_SOLVER_WORKERS must be 1..32')
         if not 1 <= self.amap_cache_ttl_seconds <= 3600:
             raise ValueError('AMAP_CACHE_TTL_SECONDS must be 1..3600')
+        if not 1 <= self.isochrone_max_new_calls <= 500:
+            raise ValueError('GEOPILOT_ISOCHRONE_MAX_NEW_CALLS must be 1..500')
+        if not 1 <= self.parse_rate_limit_per_min <= 600:
+            raise ValueError('GEOPILOT_PARSE_RATE_LIMIT_PER_MIN must be 1..600')
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -42,4 +49,7 @@ class Settings:
             os.environ.get("QIANYU_API_KEY", "").strip(),
             os.environ.get("QIANYU_BASE_URL", "https://aicloud.amap.com/rest/api/qianyu").strip()
             or "https://aicloud.amap.com/rest/api/qianyu",
+            os.environ.get("GEOPILOT_DEMO_TOKEN", "").strip(),
+            int(os.environ.get("GEOPILOT_ISOCHRONE_MAX_NEW_CALLS", "12")),
+            int(os.environ.get("GEOPILOT_PARSE_RATE_LIMIT_PER_MIN", "15")),
         )

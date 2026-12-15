@@ -24,6 +24,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
         app.state.settings = config
         app.state.catalog = ScenarioCatalog(config.scenario_dir)
         app.state.map_proxy_slots = asyncio.Semaphore(4)
+        app.state.parse_rate_buckets = {}
         async with httpx.AsyncClient(timeout=10, follow_redirects=False, trust_env=False, transport=transport) as client:
             app.state.http_client = client
             adapter = AmapAdapter(config.amap_web_key, client)
@@ -45,6 +46,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 api_key=config.qianyu_api_key,
                 base_url=config.qianyu_base_url,
                 client=client,
+                max_new_calls=config.isochrone_max_new_calls,
             )
             try:
                 yield

@@ -2,13 +2,13 @@
 
 > Spatial Intelligence Decision Agent · 洞察空间，推演变化，辅助决策。
 
-- 版本：v0.8.0（P3-01 E1–E3 量化对照实验全部跑通并出报告，进入 P3-02 参赛方案文档、5 分钟演示脚本与公网部署加固）
+- 版本：v0.9.0（P3-01 实验与 P3-02 参赛交付包/公网部署加固全部完成，进入 P4 录屏、公网发布与正式提交冲刺）
 - 更新日期：2026-12-14（北京时间）
 - 赛事：高德探图者计划 / 空间智能开发者大赛
 - 目标：全国 TOP 10，争取线下答辩及最终奖项
 - 参赛形式：V2 形式 B——使用高德 AI 能力的应用（已核实正式申报页与《符合性声明》）
 - 计划提交：2026-12-26；已核实官方截止时间：2026-12-27 24:00（确认提交后材料锁定不可修改）
-- 当前状态：V1 达标；P0/P1/P2（D1–D6）全部通过；**P3-01（E1–E3 量化对照实验）已在 macOS 本机真实运行并沉淀 `docs/P3_EXPERIMENTS.md`（E1 实测广州 506 条有向边 MAPE 36.9%、100% 不对称最大差 17.52m、直线估算 25% 假可行而 `AMAP_LIVE` 0 假可行且省 13.7% 真实车程；E2 CP-SAT `stability` 较贪心离线扰动降 52.6%、真实路网 0 换组；E3 较全量重排降 60.4%–75.8% 偏移且 4/4 拦截篡改）**；现进入 **P3-02 参赛交付包与公网部署加固**
+- 当前状态：V1 达标；P0/P1/P2（D1–D6）/P3（E1–E3 量化实验 + 参赛技术方案文档 + 5 分钟演示逐字脚本 + Docker 一键部署与公网防刷保护 + README 升级）**全部完工并通过全量回归（后端 97/97 PASS、前端 17/17 PASS + build PASS）**；剩余 P4 最终交付动作：公网实际部署验证、5 分钟录屏拍摄、导出 PDF/DOCX 方案文档与签署《符合性声明》后于 12.26 提前申报
 
 ---
 
@@ -376,8 +376,11 @@ geopilot/
 - [x] **P2 D5 + 交互体验升级包（自然语言 + 高德官方 MCP + 广州具体位置与可编辑工作台）**：已交付 `backend/app/agent/parser.py`、`ORDER_UPDATE` 编辑重排、地图选点、广州片区地址、合规去重与 `docs/P2_D5_DELIVERY.md`。真实 LLM + 高德 MCP 3 组实测全过（1.6s–5.6s），后端 89/89、前端 16/16 全绿，负责人浏览器验收通过。
 - [x] **P2 D6（高德千舆 `isochrone` 等时圈 + `AMAP_LIVE` 真实路网闭环终验）**：已交付 `backend/app/spatial/qianyu.py`、前端按需等时圈控件与 `AMap.Polygon` 渲染及 `docs/P2_D6_DELIVERY.md`。千舆单次实测 5.97s 返回 981 顶点广州驾车可达多边形（250 积分/新算，同会话 0 积分复用）；`AMAP_LIVE` 4×16 实测 35 分钟 SLA 诚实无解、60 分钟 SLA 三策略全 `OPTIMAL`（1,078–1,167 顶点真实道路折线，0 硬违规）；后端 **94/94 PASS**、前端 **17/17 PASS** + build PASS。**P2 MVP 正式闭环！**
 - [x] **P3-01（对照实验 E1–E3）**：已交付可复现脚本 `experiments/run_p3_experiments.py`、脱敏汇总 `experiments/results/p3_summary.json`（零高德原始矩阵落盘）与评测报告 `docs/P3_EXPERIMENTS.md`。实测证明：E1 高德 23 节点 506 有向边 MAPE 36.9%、最大正反向差 17.52m，直线估算 3/12（25%）在真实路网触发 SLA 违约，而 `AMAP_LIVE` 0 假可行并省 13.7% 真实车程；E2 CP-SAT 较贪心在离线降扰动 52.6%、真实路网实现 0 换组与 3/3 严格无解证明；E3 较无扰动全量重排降偏移 34.5%–75.8%，4/4 篡改拦截 100% 生效。
-- [ ] **P3-02（参赛交付包 + 5 分钟演示脚本 + 公网部署加固）**：
-  - [ ] 完成 ≥800 字高含金量技术方案文档（`docs/SUBMISSION_PROPOSAL.md`）、5 分钟演示脚本与分镜（`docs/DEMO_SCRIPT_5MIN.md`）、Docker Compose 部署与公网访问防刷加固（`compose.yaml`、`docs/DEPLOYMENT.md`）以及根 `README.md` 升级。
+- [x] **P3-02（参赛交付包 + 5 分钟演示脚本 + 公网部署加固）**：已交付正式方案文档 `docs/SUBMISSION_PROPOSAL.md`（约 3,400 字）、5 分钟演示逐字分镜脚本 `docs/DEMO_SCRIPT_5MIN.md`、后端防刷保护（千舆新查询上限 + 解析限频 + 可选口令，`backend/tests/test_security_guard.py`）、容器一键部署套件（`backend/Dockerfile`、`frontend/Dockerfile`、`frontend/nginx.conf`、`compose.yaml`、`docs/DEPLOYMENT.md`）与根 `README.md` 升级；全量回归后端 **97/97 PASS**、前端 **17/17 PASS** + build PASS。
+- [ ] **P4（最终参赛提交准备，目标 2026-12-26 前完成）**：
+  - [ ] 使用 `compose.yaml` 上线公网演示地址并配置高德 `AMAP_JS_KEY` 域名白名单。
+  - [ ] 按 `docs/DEMO_SCRIPT_5MIN.md` 录制 ≤ 5 分钟高清演示视频。
+  - [ ] 将 `docs/SUBMISSION_PROPOSAL.md` 导出为 PDF/DOCX，完成手写签字版《符合性声明》并在官方页面核对提交。
 
 ### 阶段交付与审核反馈模板
 

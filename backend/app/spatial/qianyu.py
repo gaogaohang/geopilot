@@ -99,12 +99,15 @@ class QianyuIsochroneService:
         base_url: str,
         client: httpx.AsyncClient,
         poll_intervals: tuple[float, ...] | None = None,
+        max_new_calls: int = 12,
     ):
         self._api_key = api_key.strip()
         self._base_url = base_url.rstrip("/")
         self.client = client
         # Default backoff: 5x1s + 8x2s + 7x3s = 42s max polling window
         self._poll_intervals = poll_intervals or (1.0,) * 5 + (2.0,) * 8 + (3.0,) * 7
+        self._max_new_calls = max(1, int(max_new_calls))
+        self._new_calls_used = 0
         self._cache: dict[tuple[Any, ...], dict[str, Any]] = {}
         self._inflight: dict[tuple[Any, ...], asyncio.Task[dict[str, Any]]] = {}
         self._retry_counter = 0
@@ -163,6 +166,13 @@ class QianyuIsochroneService:
         task = self._inflight.get(fp)
         coalesced = task is not None
         if task is None:
+            if self._new_calls_used >= self._max_new_calls:
+                raise QianyuError(
+                    429,
+                    "QIANYU_QUOTA",
+                    f"已达当前演示实例千舆新查询保护上限（{self._max_new_calls} 次），已冻结新增积分消耗；"
+                    "已查询参数仍可 0 积分复用，且不影响主排程求解。",
+                )
             self._retry_counter += 1
             request_id = self._build_request_id(fp, self._retry_counter)
             task = asyncio.create_task(self._execute_async_job(req, request_id))
@@ -174,6 +184,8 @@ class QianyuIsochroneService:
             if self._inflight.get(fp) is task:
                 self._inflight.pop(fp, None)
 
+        if not coalesced:
+            self._new_calls_used += 1
         self._cache[fp] = result
         return self._annotate_coverage(
             {
