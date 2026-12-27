@@ -188,7 +188,7 @@ async function parseNaturalEvent() {
   } catch (err) {
     if (!disposed) {
       const msg = err instanceof Error ? err.message : ''
-      parseError.value = /^(LLM_|MCP_|操作失败)/.test(msg)
+      parseError.value = /^(LLM_|MCP_|RATE_LIMITED|DEMO_TOKEN_|操作失败)/.test(msg)
         ? msg
         : '自然语言解析暂不可用，请直接使用下方结构化表单或地图选点。'
     }

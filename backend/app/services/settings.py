@@ -21,6 +21,7 @@ class Settings:
     demo_token: str = field(default="", repr=False)
     isochrone_max_new_calls: int = 12
     parse_rate_limit_per_min: int = 15
+    parse_max_new_calls: int = 60
 
     def __post_init__(self):
         if not 1 <= self.solver_workers <= 32:
@@ -31,6 +32,8 @@ class Settings:
             raise ValueError('GEOPILOT_ISOCHRONE_MAX_NEW_CALLS must be 1..500')
         if not 1 <= self.parse_rate_limit_per_min <= 600:
             raise ValueError('GEOPILOT_PARSE_RATE_LIMIT_PER_MIN must be 1..600')
+        if not 1 <= self.parse_max_new_calls <= 5000:
+            raise ValueError('GEOPILOT_PARSE_MAX_NEW_CALLS must be 1..5000')
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -52,4 +55,5 @@ class Settings:
             os.environ.get("GEOPILOT_DEMO_TOKEN", "").strip(),
             int(os.environ.get("GEOPILOT_ISOCHRONE_MAX_NEW_CALLS", "12")),
             int(os.environ.get("GEOPILOT_PARSE_RATE_LIMIT_PER_MIN", "15")),
+            int(os.environ.get("GEOPILOT_PARSE_MAX_NEW_CALLS", "60")),
         )

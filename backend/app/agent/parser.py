@@ -6,8 +6,10 @@ Strict separation of responsibilities:
 """
 from __future__ import annotations
 
+import copy
 import json
 import re
+import time
 from typing import Any
 
 import httpx
@@ -201,12 +203,17 @@ class EventParserService:
     """Orchestrates strict JSON intent extraction via DeepSeek + GCJ-02 grounding via AMap MCP."""
 
     def __init__(self, *, llm_base_url: str, llm_api_key: str, llm_model: str,
-                 mcp_client: AmapMcpClient, client: httpx.AsyncClient):
+                 mcp_client: AmapMcpClient, client: httpx.AsyncClient,
+                 max_new_calls: int = 60, cache_ttl_seconds: int = 3600):
         self._base_url = llm_base_url.rstrip("/")
         self._api_key = llm_api_key
         self._model = llm_model or "deepseek-chat"
         self.mcp = mcp_client
         self.client = client
+        self._max_new_calls = max(1, int(max_new_calls))
+        self._cache_ttl = max(60, int(cache_ttl_seconds))
+        self._new_calls_used = 0
+        self._cache: dict[tuple[str, str, int], tuple[float, dict[str, Any]]] = {}
 
     async def _extract_intent(self, text: str, team_roster: list[tuple[str, str]]) -> dict[str, Any]:
         if not self._base_url or not self._api_key:
@@ -215,6 +222,14 @@ class EventParserService:
                 "LLM_NOT_CONFIGURED",
                 "服务端尚未配置 LLM_BASE_URL 或 LLM_API_KEY；请先使用下方结构化表单或地图选点推演。",
             )
+        if self._new_calls_used >= self._max_new_calls:
+            raise AgentError(
+                429,
+                "LLM_QUOTA_PROTECTED",
+                f"当前演示实例已达到自然语言新解析保护上限（{self._max_new_calls} 次），已冻结新增大模型消耗；"
+                "预设示例仍可 0 成本复用，也可直接使用下方结构化表单或地图选点推演。",
+            )
+        self._new_calls_used += 1
         roster_text = "、".join(f"{tid}({tname})" for tid, tname in team_roster)
         system_prompt = (
             "你是广州城市电力运维突发事件结构化解析器。只输出严格 JSON 对象，不要输出 Markdown 或额外解释。\n"
@@ -265,6 +280,27 @@ class EventParserService:
             raise AgentError(422, "LLM_INVALID_RESPONSE", "模型返回非预期 JSON 结构，已拒绝解析，请改写描述或用表单输入。") from None
 
     async def parse(self, scenario, request: ParseEventRequest) -> dict[str, Any]:
+        norm_text = " ".join(request.text.strip().split())
+        cache_key = (scenario.id, norm_text, int(request.effective_time))
+        now = time.monotonic()
+        hit = self._cache.get(cache_key)
+        if hit is not None:
+            ts, cached_payload = hit
+            if now - ts <= self._cache_ttl:
+                out = copy.deepcopy(cached_payload)
+                out.setdefault("provenance", {})["cached"] = True
+                return out
+            self._cache.pop(cache_key, None)
+
+        result = await self._parse_uncached(scenario, request)
+        result.setdefault("provenance", {})["cached"] = False
+        if len(self._cache) >= 128:
+            oldest_key = min(self._cache.items(), key=lambda kv: kv[1][0])[0]
+            self._cache.pop(oldest_key, None)
+        self._cache[cache_key] = (now, copy.deepcopy(result))
+        return result
+
+    async def _parse_uncached(self, scenario, request: ParseEventRequest) -> dict[str, Any]:
         roster = [(t.id, t.name) for t in scenario.teams]
         raw = await self._extract_intent(request.text, roster)
 

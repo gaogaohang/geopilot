@@ -123,3 +123,64 @@ def test_optional_demo_token_protects_paid_endpoints_only():
         )
         assert iso_authed.status_code == 503
         assert iso_authed.json()["code"] == "QIANYU_NOT_CONFIGURED"
+
+
+def test_parse_event_caches_identical_text_and_enforces_global_new_call_cap():
+    llm_calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal llm_calls
+        if request.url.path.endswith("/chat/completions"):
+            llm_calls += 1
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": (
+                                    '{"event_kind":"TEAM_UNAVAILABLE","team_ref":"天河一班",'
+                                    '"summary":"天河一班临时不可用"}'
+                                )
+                            }
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(404)
+
+    settings = Settings(
+        SCENARIOS,
+        llm_base_url="https://mock-llm.local/v1",
+        llm_api_key="mock-key",
+        llm_model="mock-model",
+        parse_max_new_calls=1,
+    )
+    app = create_app(settings, transport=httpx.MockTransport(handler))
+    with TestClient(app) as client:
+        r1 = client.post(
+            "/api/scenarios/gz_power_4x16/parse-event",
+            json={"text": "天河一班抢修车辆突发故障，当前任务完成后暂时不可用", "effective_time": 600},
+        )
+        assert r1.status_code == 200
+        assert r1.json()["provenance"]["cached"] is False
+        assert llm_calls == 1
+
+        # Same text (even with extra spaces) must hit 0-cost memory cache even after cap=1 is reached
+        r2 = client.post(
+            "/api/scenarios/gz_power_4x16/parse-event",
+            json={"text": "  天河一班抢修车辆突发故障，当前任务完成后暂时不可用  ", "effective_time": 600},
+        )
+        assert r2.status_code == 200
+        assert r2.json()["provenance"]["cached"] is True
+        assert llm_calls == 1
+
+        # New distinct text must be blocked by global cap=1 without calling upstream LLM
+        r3 = client.post(
+            "/api/scenarios/gz_power_4x16/parse-event",
+            json={"text": "珠江二班临时不可用", "effective_time": 600},
+        )
+        assert r3.status_code == 429
+        assert r3.json()["code"] == "LLM_QUOTA_PROTECTED"
+        assert llm_calls == 1
+

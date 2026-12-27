@@ -9,6 +9,7 @@
 2. **单 Worker 运行约定**：后端强制使用 `--workers 1`，确保同一 `AMAP_WEB_KEY` 共享进程内 `≤ 2 QPS` 硬限速器、300s 内存路网缓存与高德千舆同会话 0 积分去重池。
 3. **公网防刷保护**（已在 `.env.example` 提供）：
    - `GEOPILOT_ISOCHRONE_MAX_NEW_CALLS=12`：限制单实例最多产生 12 次新千舆等时圈计费任务（≤ 3,000 积分），保护参赛积分不被刷爆；已查询参数仍可 0 积分复用。
+   - `GEOPILOT_PARSE_MAX_NEW_CALLS=60`：限制单实例最多真实调用 60 次新自然语言大模型解析，配合同文本 1 小时内存 0 成本缓存（预设示例按钮重复点击零消耗），锁死公网大模型账单上限。
    - `GEOPILOT_PARSE_RATE_LIMIT_PER_MIN=15`：限制单 IP 自然语言解析频率。
    - `GEOPILOT_DEMO_TOKEN`（可选）：本地留空免鉴权；公网暴露时如需保护外部付费接口，可配置口令（或在反代层启用 HTTP Basic Auth），未携带口令时仍可畅玩离线合成模式。
 

@@ -41,6 +41,7 @@ def create_app(settings: Settings | None = None, transport: httpx.AsyncBaseTrans
                 llm_model=config.llm_model,
                 mcp_client=mcp_client,
                 client=client,
+                max_new_calls=config.parse_max_new_calls,
             )
             app.state.qianyu = QianyuIsochroneService(
                 api_key=config.qianyu_api_key,
